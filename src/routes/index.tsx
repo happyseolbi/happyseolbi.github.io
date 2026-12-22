@@ -5,6 +5,7 @@ import { Phone, ShieldCheck, Clock, MapPin, Wrench, Droplets, Search, CheckCircl
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
 import { REGION_DEFS, FEATURED_SERVICES } from "@/lib/seo-taxonomy";
 import { FieldGrid } from "@/components/FieldCard";
+const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e" : "https://happy-seolbi.lovable.app";
 
 const TITLE = "안산·시흥·화성 누수탐지·배관공사·하수구막힘 전문 | 행복한설비";
 const DESC =
@@ -21,13 +22,13 @@ export const Route = createFileRoute("/")({
         { property: "og:title", content: TITLE },
         { property: "og:description", content: DESC },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: "https://happy-seolbi.lovable.app/" },
+        { property: "og:url", content: SITE_URL + "/" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: TITLE },
         { name: "twitter:description", content: DESC },
         ...(firstImage ? [{ property: "og:image", content: firstImage }, { name: "twitter:image", content: firstImage }] : []),
       ],
-      links: [{ rel: "canonical", href: "https://happy-seolbi.lovable.app/" }],
+      links: [{ rel: "canonical", href: SITE_URL + "/" }],
     };
   },
   errorComponent: () => (
