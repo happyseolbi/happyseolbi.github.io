@@ -66,7 +66,7 @@ function blogSnapshotPlugin(posts: BlogPost[]): Plugin {
       const lastmod = latestDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10);
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((path) => `  <url><loc>https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e${path === "/" ? "/" : path}</loc><lastmod>${lastmod}</lastmod></url>`).join("\\n")}
+${urls.map((path) => `  <url><loc>https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e${path === "/" ? "/" : path}</loc><lastmod>${lastmod}</lastmod></url>`).join("\n")}
 </urlset>`;
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
       // GitHub Pages must not run Jekyll over the output (it drops files starting with "_").
