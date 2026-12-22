@@ -68,7 +68,17 @@ function Blog() {
       </p>
 
       {posts.length === 0 ? (
-        <p className="mt-10 text-center text-muted-foreground">게시글이 없습니다.</p>
+        <div className="mt-10 text-center">
+          <p className="text-muted-foreground">게시글이 없습니다.</p>
+          <a
+            href={NAVER_BLOG_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-1 text-primary font-semibold"
+          >
+            네이버 블로그에서 보기 <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
       ) : (
         <>
           <div className="mt-8 md:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">

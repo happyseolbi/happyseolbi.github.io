@@ -1,1 +1,2 @@
 - Topic pages (/topic/$loc/$topic) activate only when matching posts >= TOPIC_MIN_POSTS in src/lib/topics.ts; otherwise 404 and excluded from sitemap — avoids thin keyword pages.
+- GitHub Pages build is opt-in: `bun run build:pages` (GITHUB_PAGES=true) prerenders every page to dist/client under the project subpath set in vite.config.ts, with no server at runtime — blog posts come from the build-time blog-posts.json, so any new server function needs a static fallback there. The default build stays the Lovable server-rendered one.
