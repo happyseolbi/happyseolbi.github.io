@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { Phone, Menu, X, Droplets } from "lucide-react";
 import { useState } from "react";
+import { NAVER_BLOG_URL } from "@/lib/links";
 
 const PHONE = "010-3286-4030";
 const PHONE_TEL = "tel:01032864030";
@@ -8,9 +9,9 @@ const PHONE_TEL = "tel:01032864030";
 const nav = [
   { to: "/", label: "홈" },
   { to: "/services", label: "서비스" },
-  { to: "/blog", label: "시공 현장" },
+  { to: "/blog", label: "시공 현장", external: NAVER_BLOG_URL },
   { to: "/contact", label: "문의" },
-];
+] as const;
 
 export function SiteLayout() {
   const [open, setOpen] = useState(false);
@@ -27,7 +28,18 @@ export function SiteLayout() {
             <span>행복한설비</span>
           </Link>
           <nav className="hidden md:flex items-center gap-1">
-            {nav.map((n) => (
+            {nav.map((n) =>
+              "external" in n ? (
+                <a
+                  key={n.to}
+                  href={n.external}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-md text-sm font-medium transition-colors text-foreground hover:bg-secondary"
+                >
+                  {n.label}
+                </a>
+              ) : (
               <Link
                 key={n.to}
                 to={n.to}
@@ -37,7 +49,8 @@ export function SiteLayout() {
               >
                 {n.label}
               </Link>
-            ))}
+              ),
+            )}
             <a
               href={PHONE_TEL}
               className="ml-2 inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold text-accent-foreground shadow-sm"
@@ -53,7 +66,19 @@ export function SiteLayout() {
         {open && (
           <div className="md:hidden border-t border-border bg-background">
             <div className="px-4 py-3 flex flex-col gap-1">
-              {nav.map((n) => (
+              {nav.map((n) =>
+                "external" in n ? (
+                  <a
+                    key={n.to}
+                    href={n.external}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setOpen(false)}
+                    className="px-3 py-3 rounded-md text-base text-foreground"
+                  >
+                    {n.label}
+                  </a>
+                ) : (
                 <Link
                   key={n.to}
                   to={n.to}
@@ -64,7 +89,8 @@ export function SiteLayout() {
                 >
                   {n.label}
                 </Link>
-              ))}
+                ),
+              )}
             </div>
           </div>
         )}

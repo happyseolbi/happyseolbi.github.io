@@ -1,3 +1,4 @@
+import { NAVER_BLOG_URL } from "@/lib/links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ExternalLink, ImageIcon, ChevronRight } from "lucide-react";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/blog")({
       <h1 className="text-2xl font-bold">블로그를 불러올 수 없습니다</h1>
       <p className="mt-2 text-muted-foreground text-sm">{(error as Error).message}</p>
       <a
-        href="https://blog.naver.com/stind1212"
+        href={NAVER_BLOG_URL}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-6 inline-flex items-center gap-1 text-primary font-semibold"

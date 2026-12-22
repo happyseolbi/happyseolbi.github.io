@@ -1,3 +1,4 @@
+import { NAVER_BLOG_URL } from "@/lib/links";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { Calendar, MapPin, Wrench, ExternalLink, ChevronRight, ImageIcon, AlertCircle } from "lucide-react";
 import { blogPostsQueryOptions, type BlogPost } from "@/lib/blog-rss.functions";
@@ -108,13 +109,13 @@ export const Route = createFileRoute("/field/$slug")({
     <div className="max-w-3xl mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">시공현장을 불러올 수 없습니다</h1>
       <p className="mt-2 text-sm text-muted-foreground">{(error as Error).message}</p>
-      <Link to="/blog" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</Link>
+      <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</a>
     </div>
   ),
   notFoundComponent: () => (
     <div className="max-w-3xl mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">해당 시공현장을 찾을 수 없습니다</h1>
-      <Link to="/blog" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</Link>
+      <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</a>
     </div>
   ),
   component: FieldDetail,
@@ -132,7 +133,7 @@ function FieldDetail() {
       <nav aria-label="Breadcrumb" className="text-xs md:text-sm text-muted-foreground flex items-center gap-1 flex-wrap">
         <Link to="/" className="hover:text-primary">홈</Link>
         <ChevronRight className="w-3 h-3" />
-        <Link to="/blog" className="hover:text-primary">시공현장</Link>
+        <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="hover:text-primary">시공현장</a>
         <ChevronRight className="w-3 h-3" />
         <span className="text-foreground line-clamp-1">{post.title}</span>
       </nav>
@@ -287,7 +288,7 @@ function FieldDetail() {
       {post.link && (
         <div className="mt-8 text-center">
           <a
-            href={post.link}
+            href={NAVER_BLOG_URL}
             target="_blank"
             rel="noopener noreferrer nofollow"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-border bg-card text-sm font-semibold hover:border-primary hover:text-primary transition"

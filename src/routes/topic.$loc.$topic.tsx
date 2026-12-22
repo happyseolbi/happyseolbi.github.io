@@ -1,5 +1,6 @@
 import { QASection } from "@/components/QASection";
 import { groupQA } from "@/lib/geo-qa";
+import { NAVER_BLOG_URL } from "@/lib/links";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
@@ -60,7 +61,7 @@ export const Route = createFileRoute("/topic/$loc/$topic")({
   notFoundComponent: () => (
     <div className="max-w-3xl mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">페이지를 찾을 수 없습니다</h1>
-      <Link to="/blog" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</Link>
+      <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-block text-primary font-semibold">← 시공현장 목록으로</a>
     </div>
   ),
   component: TopicPage,
@@ -73,7 +74,7 @@ function TopicPage() {
       <nav aria-label="Breadcrumb" className="text-xs md:text-sm text-muted-foreground flex items-center gap-1 flex-wrap">
         <Link to="/" className="hover:text-primary">홈</Link>
         <ChevronRight className="w-3 h-3" />
-        <Link to="/blog" className="hover:text-primary">시공현장</Link>
+        <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="hover:text-primary">시공현장</a>
         <ChevronRight className="w-3 h-3" />
         <span className="text-foreground">{locName} {topicName}</span>
       </nav>

@@ -1,3 +1,4 @@
+import { NAVER_BLOG_URL } from "@/lib/links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Phone, ShieldCheck, Clock, MapPin, Wrench, Droplets, Search, CheckCircle2 } from "lucide-react";
@@ -202,21 +203,21 @@ function RecentSites() {
             안산·시흥·화성에서 진행한 최신 누수탐지·설비 시공 사례입니다
           </p>
         </div>
-        <Link to="/blog" className="text-primary text-sm font-semibold hover:underline">
+        <a href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer" className="text-primary text-sm font-semibold hover:underline">
           전체 보기 →
-        </Link>
+        </a>
       </div>
 
       <FieldGrid posts={items} />
 
       {items.length > 0 && (
         <div className="mt-10 text-center">
-          <Link
-            to="/blog"
+          <a
+            href={NAVER_BLOG_URL} target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-7 py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:opacity-90 transition shadow"
           >
             시공현장 더보기
-          </Link>
+          </a>
         </div>
       )}
     </section>
