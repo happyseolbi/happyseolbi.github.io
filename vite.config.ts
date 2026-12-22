@@ -61,6 +61,14 @@ function blogSnapshotPlugin(posts: BlogPost[]): Plugin {
     generateBundle() {
       if (this.environment.name !== "client") return;
       this.emitFile({ type: "asset", fileName: "blog-posts.json", source: JSON.stringify(posts) });
+      const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin"));
+      const latestDate = posts.map((post) => new Date(post.pubDate)).filter((date) => !Number.isNaN(date.getTime())).sort((a, b) => b.getTime() - a.getTime())[0];
+      const lastmod = latestDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((path) => `  <url><loc>https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e${path === "/" ? "/" : path}</loc><lastmod>${lastmod}</lastmod></url>`).join("\\n")}
+</urlset>`;
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
       // GitHub Pages must not run Jekyll over the output (it drops files starting with "_").
       this.emitFile({ type: "asset", fileName: ".nojekyll", source: "" });
     },
