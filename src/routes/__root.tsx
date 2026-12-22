@@ -60,6 +60,7 @@ const LOCAL_BUSINESS_JSONLD = {
   description:
     "안산·시흥·화성 누수탐지·배관공사·하수구막힘·맨홀공사·고압세척 전문업체. 반월공단·시화공단 출장 가능.",
   url: SITE_URL,
+  sameAs: ["https://blog.naver.com/stind1212"],
   image: SITE_OG_IMAGE,
   telephone: "+82-10-3286-4030",
   priceRange: "₩₩",
