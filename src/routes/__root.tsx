@@ -50,7 +50,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
-const SITE_URL = "https://happy-seolbi.lovable.app";
+const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e" : "https://happy-seolbi.lovable.app";
 const SITE_OG_IMAGE = "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/10468cdc-ccf5-434c-95c6-2be8d81ac1fa/id-preview-65b6e905--80cfa578-1436-4cfe-a842-c02e3cd03a24.lovable.app-1779154644722.png";
 
 const LOCAL_BUSINESS_JSONLD = {
