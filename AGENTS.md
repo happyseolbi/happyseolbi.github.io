@@ -1,0 +1,1 @@
+- Topic pages (/topic/$loc/$topic) activate only when matching posts >= TOPIC_MIN_POSTS in src/lib/topics.ts; otherwise 404 and excluded from sitemap — avoids thin keyword pages.
