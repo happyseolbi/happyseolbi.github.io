@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ExternalLink, ImageIcon, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
+const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io/project-f1c37d59-ea7b-4a1f-84cd-a9fa29271a0e" : "https://happy-seolbi.lovable.app";
 
 
 
@@ -25,13 +26,13 @@ export const Route = createFileRoute("/blog")({
           content: "안산·시흥·화성 누수탐지, 배관공사, 하수구막힘 등 실제 시공현장 사례 모음 | 행복한설비",
         },
         { property: "og:type", content: "article" },
-        { property: "og:url", content: "https://happy-seolbi.lovable.app/blog" },
+        { property: "og:url", content: SITE_URL + "/blog" },
         ...(firstImage ? [{ property: "og:image", content: firstImage }] : []),
         { name: "twitter:title", content: "안산·시흥·화성 누수·배관·하수구 시공현장 모음 | 행복한설비" },
         { name: "twitter:description", content: "안산·시흥·화성 누수탐지, 배관공사, 하수구막힘 등 실제 시공현장 사례 모음 | 행복한설비" },
         ...(firstImage ? [{ name: "twitter:image", content: firstImage }] : []),
       ],
-      links: [{ rel: "canonical", href: "https://happy-seolbi.lovable.app/blog" }],
+      links: [{ rel: "canonical", href: SITE_URL + "/blog" }],
     };
   },
 
