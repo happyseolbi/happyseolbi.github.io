@@ -145,7 +145,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "안산·시흥·화성 누수탐지, 배관공사, 하수구막힘 전문 행복한설비. 누수탐지부터 배관공사, 맨홀공사, 고압세척까지 빠른 방문과 꼼꼼한 시공으로 해결해드립니다.",
       },
       { name: "twitter:image", content: SITE_OG_IMAGE },
-      { name: "naver-site-verification", content: "845e3a31f98226fd3381786a7c5a92aae3a30777" },
+      { name: "naver-site-verification", content: "665a11906a9349a2c538569ed9ffe19e5ea7053d" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
     scripts: [
