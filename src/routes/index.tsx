@@ -63,12 +63,13 @@ function Home() {
             >
               <Phone className="w-6 h-6" /> 전화문의 010-3286-4030
             </a>
-            <Link
-              to="/contact"
+            <a
+              href="sms:01032864030?body=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94.%20%EC%82%AC%EC%A7%84%20%EC%83%81%EB%8B%B4%20%EC%9A%94%EC%B2%AD%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.%20%EC%A6%9D%EC%83%81%3A%20"
+              aria-label="문자로 사진 보내기, 010-3286-4030"
               className="inline-flex items-center gap-2 px-6 py-4 rounded-lg font-semibold bg-white/15 backdrop-blur border border-white/30 hover:bg-white/25 transition text-lg"
             >
-              빠른상담
-            </Link>
+              문자로 사진 보내기
+            </a>
           </div>
         </div>
       </section>
