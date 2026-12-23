@@ -15,6 +15,13 @@
       "when": 1797997239263,
       "tag": "0001_add_field_case_extra_images",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797998059935,
+      "tag": "0002_case_review_workflow",
+      "breakpoints": true
     }
   ]
 }

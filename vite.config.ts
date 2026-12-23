@@ -7,7 +7,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv, type Plugin } from "vite";
 import { parseRss, RSS_URL, type BlogPost } from "./src/lib/blog-rss.parse";
-import { fetchFieldCases, mergeCases, type FieldCase } from "./src/lib/field-cases";
+import { fetchCasesOnly, fetchFieldCases, mergeCases, type FieldCase } from "./src/lib/field-cases";
 import { REGION_DEFS, SERVICE_DEFS } from "./src/lib/seo-taxonomy";
 import { activeTopics } from "./src/lib/topics";
 
@@ -31,24 +31,25 @@ async function loadRssPosts(): Promise<BlogPost[]> {
   }
 }
 
-/** Admin-saved field cases at build time; an empty list when the database cannot be reached. */
-async function loadSavedCases(): Promise<FieldCase[]> {
+/** Published field cases and the "approved cases only" switch; RSS-only when the database cannot be reached. */
+async function loadSavedCases(): Promise<{ cases: FieldCase[]; casesOnly: boolean }> {
   const env = loadEnv("production", process.cwd(), "");
   const url = env["VITE_SUPABASE_URL"] ?? env["SUPABASE_URL"];
   const key = env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) return [];
+  if (!url || !key) return { cases: [], casesOnly: false };
   try {
-    return await fetchFieldCases(url, key);
+    const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
+    return { cases, casesOnly };
   } catch (error) {
     console.warn(`[github-pages] Saved field cases unavailable: ${String(error)}`);
-    return [];
+    return { cases: [], casesOnly: false };
   }
 }
 
-/** Everything the case pages show: RSS posts merged with admin-saved cases. */
+/** Everything the case pages show: same rule as fetchAllPosts in src/lib/blog-rss.functions.ts. */
 async function loadBlogSnapshot(): Promise<BlogPost[]> {
-  const [rss, cases] = await Promise.all([loadRssPosts(), loadSavedCases()]);
-  return mergeCases(rss, cases);
+  const [rss, saved] = await Promise.all([loadRssPosts(), loadSavedCases()]);
+  return mergeCases(saved.casesOnly ? [] : rss, saved.cases);
 }
 
 /** Every URL the static site serves — same rules as src/routes/sitemap[.]xml.ts. */

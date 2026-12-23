@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminCasesRouteImport } from './routes/_authentic
 import { Route as AreaRegionIndexRouteImport } from './routes/area.$region.index'
 import { Route as AreaRegionServiceRouteImport } from './routes/area.$region.$service'
 import { Route as TopicLocTopicRouteImport } from './routes/topic.$loc.$topic'
+import { Route as ApiPublicJobsSyncCasesRouteImport } from './routes/api/public/jobs/sync-cases'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -99,6 +100,11 @@ const TopicLocTopicRoute = TopicLocTopicRouteImport.update({
   path: '/topic/$loc/$topic',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsSyncCasesRoute = ApiPublicJobsSyncCasesRouteImport.update({
+  id: '/api/public/jobs/sync-cases',
+  path: '/api/public/jobs/sync-cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region/': typeof AreaRegionIndexRoute
+  '/api/public/jobs/sync-cases': typeof ApiPublicJobsSyncCasesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region': typeof AreaRegionIndexRoute
+  '/api/public/jobs/sync-cases': typeof ApiPublicJobsSyncCasesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region/': typeof AreaRegionIndexRoute
+  '/api/public/jobs/sync-cases': typeof ApiPublicJobsSyncCasesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region/'
+    | '/api/public/jobs/sync-cases'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region'
+    | '/api/public/jobs/sync-cases'
   id:
     | '__root__'
     | '/'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region/'
+    | '/api/public/jobs/sync-cases'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   AreaRegionServiceRoute: typeof AreaRegionServiceRoute
   TopicLocTopicRoute: typeof TopicLocTopicRoute
   AreaRegionIndexRoute: typeof AreaRegionIndexRoute
+  ApiPublicJobsSyncCasesRoute: typeof ApiPublicJobsSyncCasesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -326,6 +339,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TopicLocTopicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/sync-cases': {
+      id: '/api/public/jobs/sync-cases'
+      path: '/api/public/jobs/sync-cases'
+      fullPath: '/api/public/jobs/sync-cases'
+      preLoaderRoute: typeof ApiPublicJobsSyncCasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -355,6 +375,7 @@ const rootRouteChildren: RootRouteChildren = {
   AreaRegionServiceRoute: AreaRegionServiceRoute,
   TopicLocTopicRoute: TopicLocTopicRoute,
   AreaRegionIndexRoute: AreaRegionIndexRoute,
+  ApiPublicJobsSyncCasesRoute: ApiPublicJobsSyncCasesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

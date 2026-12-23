@@ -32,14 +32,26 @@ export type Database = {
       }
       field_cases: {
         Row: {
+          ai_error: string | null
+          ai_status: string
           building_type: string | null
+          cause: string | null
           content: string
           created_at: string
+          dong: string | null
           id: string
           image_url: string | null
           image_urls: string[]
+          materials: string | null
+          method: string | null
+          naver_post_id: string | null
           naver_url: string | null
           region: string | null
+          slug: string | null
+          source: string
+          source_text: string | null
+          status: string
+          symptom: string | null
           title: string
           updated_at: string
           work_date: string
@@ -47,32 +59,115 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_error?: string | null
+          ai_status?: string
           building_type?: string | null
+          cause?: string | null
           content?: string
           created_at?: string
+          dong?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
+          materials?: string | null
+          method?: string | null
+          naver_post_id?: never
           naver_url?: string | null
           region?: string | null
+          slug?: string | null
+          source?: string
+          source_text?: string | null
+          status?: string
+          symptom?: string | null
           title: string
           updated_at?: string
           work_date?: string
           work_type?: string | null
         }
         Update: {
+          ai_error?: string | null
+          ai_status?: string
           building_type?: string | null
+          cause?: string | null
           content?: string
           created_at?: string
+          dong?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
+          materials?: string | null
+          method?: string | null
+          naver_post_id?: never
           naver_url?: string | null
           region?: string | null
+          slug?: string | null
+          source?: string
+          source_text?: string | null
+          status?: string
+          symptom?: string | null
           title?: string
           updated_at?: string
           work_date?: string
           work_type?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          cases_only: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cases_only?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          cases_only?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sync_runs: {
+        Row: {
+          added: number
+          converted: number
+          duplicates: number
+          error: string | null
+          failed: number
+          found: number
+          id: string
+          ok: boolean
+          started_at: string
+          trigger: string
+        }
+        ComputedFields: never
+        Insert: {
+          added?: number
+          converted?: number
+          duplicates?: number
+          error?: string | null
+          failed?: number
+          found?: number
+          id?: string
+          ok: boolean
+          started_at?: string
+          trigger?: string
+        }
+        Update: {
+          added?: number
+          converted?: number
+          duplicates?: number
+          error?: string | null
+          failed?: number
+          found?: number
+          id?: string
+          ok?: boolean
+          started_at?: string
+          trigger?: string
         }
         Relationships: []
       }

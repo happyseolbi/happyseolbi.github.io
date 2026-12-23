@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRss } from "./blog-rss.parse";
 import { storagePath, unusedImages } from "./case-images";
+import { classifyPosts, kstDate, postToDraft } from "./case-sync";
 import { caseToPost, mergeCases, type FieldCase } from "./field-cases";
 
 const rss = parseRss(`<rss><item><title><![CDATA[안산 고잔동 빌라 누수탐지]]></title>
@@ -81,5 +82,39 @@ describe("uploaded case photos", () => {
   it("never treats an outside image address as an uploaded file", () => {
     expect(storagePath(up("a.jpg"))).toBe("a.jpg");
     expect(storagePath("https://blogthumb.pstatic.net/a.jpg")).toBeNull();
+  });
+});
+
+describe("collecting Naver posts for review", () => {
+  it("never adds the same Naver post twice", () => {
+    const first = classifyPosts(rss, []);
+    expect(first.fresh.length).toBe(1);
+    const again = classifyPosts(rss, ["2230000000001"]);
+    expect(again).toEqual({ fresh: [], duplicates: 1, failed: 0 });
+    expect(classifyPosts([...rss, ...rss], []).fresh.length).toBe(1);
+  });
+
+  it("stores collected posts as drafts that keep the original link, address and date", () => {
+    const draft = postToDraft(rss[0]!, "2026-12-23");
+    expect(draft.status).toBe("draft");
+    expect(draft.naver_url).toBe("https://blog.naver.com/stind1212/2230000000001");
+    expect(draft.slug).toBe(rss[0]!.slug);
+    expect(draft.work_date).toBe("2026-09-07");
+  });
+
+  it("uses the Korean calendar date of publication", () => {
+    expect(kstDate("Mon, 07 Sep 2026 23:30:00 +0900")).toBe("2026-09-07");
+    expect(kstDate("Mon, 07 Sep 2026 00:30:00 +0900")).toBe("2026-09-07");
+  });
+
+  it("an approved case keeps the address of the Naver post after its title is rewritten", () => {
+    const post = caseToPost(saved({ title: "AI가 다듬은 새 제목", slug: rss[0]!.slug }))!;
+    expect(post.slug).toBe(rss[0]!.slug);
+  });
+
+  it("shows cause, method and materials only when they were recorded", () => {
+    expect(caseToPost(saved({ cause: "배관 노후", materials: null }))!.summary).toBe(
+      "상가 주방 하수구가 막혀\n고압세척으로 해결했습니다.\n\n문제 원인: 배관 노후",
+    );
   });
 });
