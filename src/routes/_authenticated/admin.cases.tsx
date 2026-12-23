@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { ImageIcon, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { ImageIcon, LogOut, Pencil, Plus, Trash2, X } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { caseImages, MAX_EXTRA_IMAGES, unusedImages } from "@/lib/case-images";
+import { CaseImageError, removeCaseImages, uploadCaseImage } from "@/lib/case-images.upload";
 import { BUILDING_TYPES, REGION_DEFS, SERVICE_DEFS } from "@/lib/seo-taxonomy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +57,7 @@ const formSchema = z.object({
   building_type: z.string().trim().max(50),
   work_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "시공 날짜를 선택해 주세요."),
   image_url: httpUrl,
+  image_urls: z.array(httpUrl).max(MAX_EXTRA_IMAGES, `추가 사진은 ${MAX_EXTRA_IMAGES}장까지 올릴 수 있습니다.`),
   content: z.string().trim().max(20000, "시공 내용은 20,000자까지 입력할 수 있습니다."),
   naver_url: httpUrl,
 });
@@ -73,6 +76,7 @@ const emptyForm = (): FormValues => ({
   building_type: "",
   work_date: today(),
   image_url: "",
+  image_urls: [],
   content: "",
   naver_url: "",
 });
@@ -84,6 +88,7 @@ const toForm = (c: CaseRow): FormValues => ({
   building_type: c.building_type ?? "",
   work_date: c.work_date,
   image_url: c.image_url ?? "",
+  image_urls: c.image_urls,
   content: c.content,
   naver_url: c.naver_url ?? "",
 });
@@ -95,6 +100,7 @@ const toRow = (v: FormValues) => ({
   building_type: v.building_type || null,
   work_date: v.work_date,
   image_url: v.image_url || null,
+  image_urls: v.image_urls,
   content: v.content,
   naver_url: v.naver_url || null,
 });
@@ -118,6 +124,54 @@ function AdminCases() {
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [formOpen, setFormOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(0);
+  // 방금 올린 사진은 내 컴퓨터의 파일로 바로 미리 보여 준다.
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  // 수정 전 사진과 이번에 올린 사진. 저장·취소 때 안 쓰는 파일을 저장소에서 지운다.
+  const savedImages = useRef<string[]>([]);
+  const sessionUploads = useRef<string[]>([]);
+
+  function resetImages(saved: string[]) {
+    Object.values(previews).forEach((u) => URL.revokeObjectURL(u));
+    setPreviews({});
+    savedImages.current = saved;
+    sessionUploads.current = [];
+  }
+
+  /** 저장하지 않고 닫을 때: 이번에 올린 사진을 저장소에서 지운다. */
+  function discardUploads() {
+    void removeCaseImages(sessionUploads.current);
+  }
+
+  async function addFiles(files: File[], target: "main" | "extra") {
+    if (files.length === 0) return;
+    setFormError(null);
+    let list = files;
+    if (target === "extra") {
+      const room = MAX_EXTRA_IMAGES - form.image_urls.length;
+      if (files.length > room) setFormError(`추가 사진은 ${MAX_EXTRA_IMAGES}장까지 올릴 수 있습니다.`);
+      list = files.slice(0, Math.max(0, room));
+    }
+    setUploading((n) => n + 1);
+    try {
+      for (const file of list) {
+        const url = await uploadCaseImage(file);
+        sessionUploads.current.push(url);
+        setPreviews((p) => ({ ...p, [url]: URL.createObjectURL(file) }));
+        setForm((f) => (target === "main" ? { ...f, image_url: url } : { ...f, image_urls: [...f.image_urls, url] }));
+      }
+    } catch (e) {
+      setFormError(e instanceof CaseImageError ? e.message : "사진을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setUploading((n) => n - 1);
+    }
+  }
+
+  const pickFiles = (target: "main" | "extra") => (e: { target: HTMLInputElement }) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    void addFiles(files, target);
+  };
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: CASES_KEY });
@@ -133,7 +187,9 @@ function AdminCases() {
         : await supabase.from("field_cases").insert(row);
       if (error) throw new Error(error.message);
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, values) => {
+      void removeCaseImages(unusedImages([...savedImages.current, ...sessionUploads.current], caseImages(values)));
+      resetImages([]);
       setFormOpen(false);
       setEditingId(null);
       setForm(emptyForm());
@@ -143,9 +199,10 @@ function AdminCases() {
   });
 
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("field_cases").delete().eq("id", id);
+    mutationFn: async (c: CaseRow) => {
+      const { error } = await supabase.from("field_cases").delete().eq("id", c.id);
       if (error) throw new Error(error.message);
+      await removeCaseImages(caseImages(c));
     },
     onSuccess: refresh,
   });
@@ -157,7 +214,15 @@ function AdminCases() {
     await navigate({ to: "/auth", replace: true });
   }
 
+  function closeForm() {
+    discardUploads();
+    resetImages([]);
+    setFormOpen(false);
+  }
+
   function openNew() {
+    discardUploads();
+    resetImages([]);
     setEditingId(null);
     setForm(emptyForm());
     setFormError(null);
@@ -165,6 +230,8 @@ function AdminCases() {
   }
 
   function openEdit(c: CaseRow) {
+    discardUploads();
+    resetImages(caseImages(c));
     setEditingId(c.id);
     setForm(toForm(c));
     setFormError(null);
@@ -183,7 +250,7 @@ function AdminCases() {
     save.mutate(parsed.data);
   }
 
-  const set = (key: keyof FormValues) => (e: { target: { value: string } }) =>
+  const set = (key: Exclude<keyof FormValues, "image_urls">) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   return (
@@ -266,17 +333,70 @@ function AdminCases() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="case-image">대표 이미지 주소</Label>
-                <Input id="case-image" type="url" inputMode="url" value={form.image_url} onChange={set("image_url")} placeholder="https://" />
-                {/^https?:\/\//i.test(form.image_url.trim()) && (
-                  <img
-                    src={form.image_url.trim()}
-                    alt="대표 이미지 미리보기"
-                    referrerPolicy="no-referrer"
-                    className="mt-2 h-32 w-auto rounded-lg border border-border object-cover"
-                  />
+                <Label htmlFor="case-image">대표 이미지</Label>
+                {form.image_url && (
+                  <div className="relative w-fit">
+                    <img
+                      src={previews[form.image_url] ?? form.image_url}
+                      alt="대표 이미지 미리보기"
+                      referrerPolicy="no-referrer"
+                      className="h-40 w-auto max-w-full rounded-lg border border-border object-cover bg-muted"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1.5 right-1.5 h-7 w-7"
+                      aria-label="대표 이미지 삭제"
+                      onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
+                <Input id="case-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading > 0} onChange={pickFiles("main")} />
+                <p className="text-xs text-muted-foreground">
+                  {form.image_url ? "다른 파일을 선택하면 대표 이미지가 바뀝니다." : "컴퓨터에서 사진 파일을 선택해 주세요."}
+                </p>
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="case-extra-images">
+                  추가 시공 사진 ({form.image_urls.length}/{MAX_EXTRA_IMAGES})
+                </Label>
+                {form.image_urls.length > 0 && (
+                  <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {form.image_urls.map((url, i) => (
+                      <li key={url} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
+                        <img src={previews[url] ?? url} alt={`추가 시공 사진 ${i + 1} 미리보기`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute top-1 right-1 h-7 w-7"
+                          aria-label={`추가 시공 사진 ${i + 1} 삭제`}
+                          onClick={() => setForm((f) => ({ ...f, image_urls: f.image_urls.filter((u) => u !== url) }))}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Input
+                  id="case-extra-images"
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={uploading > 0 || form.image_urls.length >= MAX_EXTRA_IMAGES}
+                  onChange={pickFiles("extra")}
+                />
+                <p className="text-xs text-muted-foreground">여러 장을 한 번에 선택할 수 있습니다. 한 장당 10MB 이하.</p>
+              </div>
+              {uploading > 0 && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  사진을 올리는 중입니다…
+                </p>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="case-content">시공 내용</Label>
                 <Textarea id="case-content" rows={8} maxLength={20000} value={form.content} onChange={set("content")} />
@@ -291,10 +411,10 @@ function AdminCases() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={save.isPending}>
+                <Button type="submit" disabled={save.isPending || uploading > 0}>
                   {editingId ? "수정 내용 저장" : "등록"}
                 </Button>
-                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                <Button type="button" variant="outline" disabled={save.isPending || uploading > 0} onClick={closeForm}>
                   취소
                 </Button>
               </div>
@@ -317,8 +437,8 @@ function AdminCases() {
               {cases.data?.map((c) => (
                 <li key={c.id} className="p-4 rounded-xl border border-border bg-card grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-4 items-center">
                   <div className="w-20 h-16 shrink-0 rounded-lg bg-muted overflow-hidden flex items-center justify-center">
-                    {c.image_url ? (
-                      <img src={c.image_url} alt="" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
+                    {caseImages(c)[0] ? (
+                      <img src={caseImages(c)[0]} alt="" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
                     ) : (
                       <ImageIcon className="w-6 h-6 text-muted-foreground/40" />
                     )}
@@ -339,7 +459,7 @@ function AdminCases() {
                       disabled={remove.isPending}
                       aria-label={`${c.title} 삭제`}
                       onClick={() => {
-                        if (window.confirm(`"${c.title}" 시공사례를 삭제할까요? 되돌릴 수 없습니다.`)) remove.mutate(c.id);
+                        if (window.confirm(`"${c.title}" 시공사례를 삭제할까요? 되돌릴 수 없습니다.`)) remove.mutate(c);
                       }}
                     >
                       <Trash2 className="w-4 h-4" /> 삭제

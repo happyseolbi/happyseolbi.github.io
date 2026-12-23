@@ -2,6 +2,7 @@
 // vite.config.ts에서도 불러오므로 상대 경로만 쓰고 import.meta.env / process.env를 읽지 않는다.
 import { parseRss, type BlogPost } from "./blog-rss.parse";
 import { findRegion, findServices } from "./seo-taxonomy";
+import { caseImages } from "./case-images";
 
 export type FieldCase = {
   id: string;
@@ -11,11 +12,13 @@ export type FieldCase = {
   building_type: string | null;
   work_date: string;
   image_url: string | null;
+  /** 추가 시공 사진 */
+  image_urls: string[];
   content: string;
   naver_url: string | null;
 };
 
-const COLUMNS = "id,title,region,work_type,building_type,work_date,image_url,content,naver_url";
+const COLUMNS = "id,title,region,work_type,building_type,work_date,image_url,image_urls,content,naver_url";
 const PAGE = 500;
 
 /** 공개 읽기 전용 조회. 응답 상한을 넘겨도 빠지는 글이 없도록 끝까지 읽는다. */
@@ -40,7 +43,8 @@ const uniq = (list: string[]) => [...new Set(list)];
 /** 저장된 사례를 RSS 글과 같은 분석기로 변환한다. 관리자가 입력한 지역·작업·건물 값이 우선한다. */
 export function caseToPost(c: FieldCase): BlogPost | null {
   const extra = [c.region, c.work_type, c.building_type].filter(Boolean).join(" ");
-  const img = c.image_url ? `<img src="${c.image_url.replace(/"/g, "%22")}">` : "";
+  const first = caseImages(c)[0];
+  const img = first ? `<img src="${first.replace(/"/g, "%22")}">` : "";
   const xml =
     `<item><title>${esc(c.title)}</title><link>${esc(c.naver_url ?? "")}</link>` +
     `<pubDate>${c.work_date}T12:00:00+09:00</pubDate>` +
@@ -51,11 +55,14 @@ export function caseToPost(c: FieldCase): BlogPost | null {
   const text = c.content.trim();
   const regionDef = c.region ? findRegion(c.region) : null;
   const services = c.work_type ? findServices(c.work_type) : [];
+  const images = caseImages(c);
   const ownNames = services.length > 0 ? services.map((s) => s.name) : c.work_type ? [c.work_type] : [];
 
   return {
     ...parsed,
     id: `case-${c.id}`,
+    image: images[0] ?? null,
+    images,
     excerpt: text.replace(/\s+/g, " ").slice(0, 120),
     summary: text,
     region: regionDef?.short ?? c.region ?? parsed.region,

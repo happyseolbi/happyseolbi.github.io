@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseRss } from "./blog-rss.parse";
+import { storagePath, unusedImages } from "./case-images";
 import { caseToPost, mergeCases, type FieldCase } from "./field-cases";
 
 const rss = parseRss(`<rss><item><title><![CDATA[안산 고잔동 빌라 누수탐지]]></title>
@@ -15,6 +16,7 @@ const saved = (over: Partial<FieldCase> = {}): FieldCase => ({
   building_type: "상가",
   work_date: "2026-12-01",
   image_url: "https://example.com/a.jpg?x=1&y=2",
+  image_urls: [],
   content: "상가 주방 하수구가 막혀\n고압세척으로 해결했습니다.",
   naver_url: null,
   ...over,
@@ -54,5 +56,30 @@ describe("saved field cases on the existing case pages", () => {
     expect(merged.length).toBe(1);
     expect(merged[0]?.title).toBe("수정된 제목");
     expect(merged[0]?.slug).toBe(rss[0]?.slug);
+  });
+
+  it("shows the main image first, then the extra photos", () => {
+    const post = caseToPost(saved({ image_urls: ["https://example.com/b.jpg", "https://example.com/c.jpg"] }))!;
+    expect(post.image).toBe("https://example.com/a.jpg?x=1&y=2");
+    expect(post.images).toEqual(["https://example.com/a.jpg?x=1&y=2", "https://example.com/b.jpg", "https://example.com/c.jpg"]);
+  });
+
+  it("uses the first extra photo when there is no main image", () => {
+    const post = caseToPost(saved({ image_url: null, image_urls: ["https://example.com/b.jpg"] }))!;
+    expect(post.image).toBe("https://example.com/b.jpg");
+  });
+});
+
+describe("uploaded case photos", () => {
+  const up = (name: string) => `https://x.example/storage/v1/object/public/field-case-images/${name}`;
+
+  it("deletes only photos that are no longer used after saving", () => {
+    expect(unusedImages([up("a.jpg"), up("b.jpg"), up("c.jpg")], [up("b.jpg")])).toEqual([up("a.jpg"), up("c.jpg")]);
+    expect(unusedImages([up("a.jpg")], [up("a.jpg")])).toEqual([]);
+  });
+
+  it("never treats an outside image address as an uploaded file", () => {
+    expect(storagePath(up("a.jpg"))).toBe("a.jpg");
+    expect(storagePath("https://blogthumb.pstatic.net/a.jpg")).toBeNull();
   });
 });

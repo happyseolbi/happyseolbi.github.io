@@ -8,6 +8,13 @@
       "when": 1797993452371,
       "tag": "0000_create_field_cases_and_admin_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797997239263,
+      "tag": "0001_add_field_case_extra_images",
+      "breakpoints": true
     }
   ]
 }

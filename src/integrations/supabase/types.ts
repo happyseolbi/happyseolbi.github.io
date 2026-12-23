@@ -37,6 +37,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          image_urls: string[]
           naver_url: string | null
           region: string | null
           title: string
@@ -51,6 +52,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           naver_url?: string | null
           region?: string | null
           title: string
@@ -64,6 +66,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           naver_url?: string | null
           region?: string | null
           title?: string

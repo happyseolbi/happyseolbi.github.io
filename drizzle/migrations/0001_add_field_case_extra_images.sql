@@ -1,0 +1,1 @@
+ALTER TABLE public.field_cases ADD COLUMN image_urls text[] NOT NULL DEFAULT '{}';
