@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { SiteLayout } from "@/components/SiteLayout";
 import { initAnalytics, initClickTracking, trackPageView, trackRouteType } from "@/lib/analytics";
 import { initNaverAnalytics, trackNaverPageView } from "@/lib/naver-analytics";
+import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 
@@ -175,6 +176,17 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const search = useRouterState({ select: (s) => s.location.searchStr });
   const firstRun = useRef(true);
+  const router = useRouter();
+
+  // 로그인 상태가 바뀔 때만 화면과 캐시를 새로 고친다.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   useEffect(() => {
     initAnalytics();

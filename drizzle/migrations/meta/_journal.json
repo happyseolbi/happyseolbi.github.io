@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797993452371,
+      "tag": "0000_create_field_cases_and_admin_roles",
+      "breakpoints": true
+    }
+  ]
 }

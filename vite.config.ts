@@ -5,8 +5,9 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import type { Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { parseRss, RSS_URL, type BlogPost } from "./src/lib/blog-rss.parse";
+import { fetchFieldCases, mergeCases, type FieldCase } from "./src/lib/field-cases";
 import { REGION_DEFS, SERVICE_DEFS } from "./src/lib/seo-taxonomy";
 import { activeTopics } from "./src/lib/topics";
 
@@ -16,8 +17,8 @@ import { activeTopics } from "./src/lib/topics";
 const GITHUB_PAGES = process.env["GITHUB_PAGES"] === "true";
 const GITHUB_PAGES_BASE = "/";
 
-/** Blog posts at build time; an empty list when the Naver RSS feed cannot be reached. */
-async function loadBlogSnapshot(): Promise<BlogPost[]> {
+/** Naver RSS posts at build time; an empty list when the feed cannot be reached. */
+async function loadRssPosts(): Promise<BlogPost[]> {
   try {
     const res = await fetch(RSS_URL, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; HappyPlumbingBot/1.0)" },
@@ -30,9 +31,29 @@ async function loadBlogSnapshot(): Promise<BlogPost[]> {
   }
 }
 
+/** Admin-saved field cases at build time; an empty list when the database cannot be reached. */
+async function loadSavedCases(): Promise<FieldCase[]> {
+  const env = loadEnv("production", process.cwd(), "");
+  const url = env["VITE_SUPABASE_URL"] ?? env["SUPABASE_URL"];
+  const key = env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) return [];
+  try {
+    return await fetchFieldCases(url, key);
+  } catch (error) {
+    console.warn(`[github-pages] Saved field cases unavailable: ${String(error)}`);
+    return [];
+  }
+}
+
+/** Everything the case pages show: RSS posts merged with admin-saved cases. */
+async function loadBlogSnapshot(): Promise<BlogPost[]> {
+  const [rss, cases] = await Promise.all([loadRssPosts(), loadSavedCases()]);
+  return mergeCases(rss, cases);
+}
+
 /** Every URL the static site serves — same rules as src/routes/sitemap[.]xml.ts. */
 function staticPaths(posts: BlogPost[]): string[] {
-  const paths = ["/", "/blog", "/services", "/contact", "/admin/stats"];
+  const paths = ["/", "/blog", "/services", "/contact", "/admin/stats", "/auth", "/reset-password"];
   const svc = new Set<string>();
   const reg = new Set<string>();
   const combo = new Set<string>();
@@ -61,7 +82,7 @@ function blogSnapshotPlugin(posts: BlogPost[]): Plugin {
     generateBundle() {
       if (this.environment.name !== "client") return;
       this.emitFile({ type: "asset", fileName: "blog-posts.json", source: JSON.stringify(posts) });
-      const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin"));
+      const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin") && path !== "/auth" && path !== "/reset-password");
       const latestDate = posts.map((post) => new Date(post.pubDate)).filter((date) => !Number.isNaN(date.getTime())).sort((a, b) => b.getTime() - a.getTime())[0];
       const lastmod = latestDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10);
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

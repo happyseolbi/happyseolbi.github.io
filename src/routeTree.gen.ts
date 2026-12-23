@@ -10,13 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminStatsRouteImport } from './routes/admin.stats'
 import { Route as FieldSlugRouteImport } from './routes/field.$slug'
 import { Route as ServiceServiceRouteImport } from './routes/service.$service'
+import { Route as AuthenticatedAdminCasesRouteImport } from './routes/_authenticated/admin.cases'
 import { Route as AreaRegionIndexRouteImport } from './routes/area.$region.index'
 import { Route as AreaRegionServiceRouteImport } from './routes/area.$region.$service'
 import { Route as TopicLocTopicRouteImport } from './routes/topic.$loc.$topic'
@@ -24,6 +28,15 @@ import { Route as TopicLocTopicRouteImport } from './routes/topic.$loc.$topic'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -34,6 +47,11 @@ const BlogRoute = BlogRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -61,6 +79,11 @@ const ServiceServiceRoute = ServiceServiceRouteImport.update({
   path: '/service/$service',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminCasesRoute = AuthenticatedAdminCasesRouteImport.update({
+  id: '/admin/cases',
+  path: '/admin/cases',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AreaRegionIndexRoute = AreaRegionIndexRouteImport.update({
   id: '/area/$region/',
   path: '/area/$region/',
@@ -79,26 +102,32 @@ const TopicLocTopicRoute = TopicLocTopicRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/stats': typeof AdminStatsRoute
   '/field/$slug': typeof FieldSlugRoute
   '/service/$service': typeof ServiceServiceRoute
+  '/admin/cases': typeof AuthenticatedAdminCasesRoute
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region/': typeof AreaRegionIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/stats': typeof AdminStatsRoute
   '/field/$slug': typeof FieldSlugRoute
   '/service/$service': typeof ServiceServiceRoute
+  '/admin/cases': typeof AuthenticatedAdminCasesRoute
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region': typeof AreaRegionIndexRoute
@@ -106,13 +135,17 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/stats': typeof AdminStatsRoute
   '/field/$slug': typeof FieldSlugRoute
   '/service/$service': typeof ServiceServiceRoute
+  '/_authenticated/admin/cases': typeof AuthenticatedAdminCasesRoute
   '/area/$region/$service': typeof AreaRegionServiceRoute
   '/topic/$loc/$topic': typeof TopicLocTopicRoute
   '/area/$region/': typeof AreaRegionIndexRoute
@@ -121,39 +154,49 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/blog'
     | '/contact'
+    | '/reset-password'
     | '/services'
     | '/sitemap.xml'
     | '/admin/stats'
     | '/field/$slug'
     | '/service/$service'
+    | '/admin/cases'
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/blog'
     | '/contact'
+    | '/reset-password'
     | '/services'
     | '/sitemap.xml'
     | '/admin/stats'
     | '/field/$slug'
     | '/service/$service'
+    | '/admin/cases'
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
+    | '/auth'
     | '/blog'
     | '/contact'
+    | '/reset-password'
     | '/services'
     | '/sitemap.xml'
     | '/admin/stats'
     | '/field/$slug'
     | '/service/$service'
+    | '/_authenticated/admin/cases'
     | '/area/$region/$service'
     | '/topic/$loc/$topic'
     | '/area/$region/'
@@ -161,8 +204,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRoute
   ContactRoute: typeof ContactRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AdminStatsRoute: typeof AdminStatsRoute
@@ -182,6 +228,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog': {
       id: '/blog'
       path: '/blog'
@@ -194,6 +254,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -231,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServiceServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/cases': {
+      id: '/_authenticated/admin/cases'
+      path: '/admin/cases'
+      fullPath: '/admin/cases'
+      preLoaderRoute: typeof AuthenticatedAdminCasesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/area/$region/': {
       id: '/area/$region/'
       path: '/area/$region'
@@ -255,10 +329,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminCasesRoute: typeof AuthenticatedAdminCasesRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminCasesRoute: AuthenticatedAdminCasesRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   BlogRoute: BlogRoute,
   ContactRoute: ContactRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AdminStatsRoute: AdminStatsRoute,
