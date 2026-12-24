@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Rebuild daily so new Naver blog posts appear on the static site.
-    - cron: "0 21 * * *"
+    # Rebuild every 6 hours so newly published field cases get their own static pages and sitemap entries.
+    - cron: "30 3,9,15,21 * * *"
   workflow_dispatch:
 
 permissions:

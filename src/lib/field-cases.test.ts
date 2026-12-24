@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRss } from "./blog-rss.parse";
 import { storagePath, unusedImages } from "./case-images";
-import { classifyPosts, kstDate, postToDraft } from "./case-sync";
+import { canAutoPublish, classifyPosts, hasSource, kstDate, postToDraft } from "./case-sync";
 import { caseToPost, mergeCases, type FieldCase } from "./field-cases";
 
 const rss = parseRss(`<rss><item><title><![CDATA[안산 고잔동 빌라 누수탐지]]></title>
@@ -116,5 +116,23 @@ describe("collecting Naver posts for review", () => {
     expect(caseToPost(saved({ cause: "배관 노후", materials: null }))!.summary).toBe(
       "상가 주방 하수구가 막혀\n고압세척으로 해결했습니다.\n\n문제 원인: 배관 노후",
     );
+  });
+});
+
+describe("automatic publishing of collected posts", () => {
+  const post = (over: Partial<{ postId: string; title: string }> = {}) => ({ postId: "2230000000001", title: "안산 누수탐지", ...over });
+
+  it("stores only posts whose original title and address can be read", () => {
+    expect(hasSource(post())).toBe(true);
+    expect(hasSource(post({ postId: "" }))).toBe(false);
+    expect(hasSource(post({ title: "(제목 없음)" }))).toBe(false);
+  });
+
+  it("publishes a converted Naver post only when it has a title and an original address", () => {
+    const row = { source: "rss", title: "안산 누수탐지", naver_url: "https://blog.naver.com/stind1212/2230000000001" };
+    expect(canAutoPublish(row)).toBe(true);
+    expect(canAutoPublish({ ...row, naver_url: null })).toBe(false);
+    expect(canAutoPublish({ ...row, title: " " })).toBe(false);
+    expect(canAutoPublish({ ...row, source: "manual" })).toBe(false);
   });
 });

@@ -31,25 +31,20 @@ async function loadRssPosts(): Promise<BlogPost[]> {
   }
 }
 
-/** Published field cases and the "approved cases only" switch; RSS-only when the database cannot be reached. */
+/** Published field cases and the "approved cases only" switch. An unreachable database fails the build, so the last good site stays online instead of one without cases. */
 async function loadSavedCases(): Promise<{ cases: FieldCase[]; casesOnly: boolean }> {
   const env = loadEnv("production", process.cwd(), "");
   const url = env["VITE_SUPABASE_URL"] ?? env["SUPABASE_URL"];
   const key = env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) return { cases: [], casesOnly: false };
-  try {
-    const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
-    return { cases, casesOnly };
-  } catch (error) {
-    console.warn(`[github-pages] Saved field cases unavailable: ${String(error)}`);
-    return { cases: [], casesOnly: false };
-  }
+  if (!url || !key) throw new Error("[github-pages] Field case database settings are missing.");
+  const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
+  return { cases, casesOnly };
 }
 
 /** Everything the case pages show: same rule as fetchAllPosts in src/lib/blog-rss.functions.ts. */
 async function loadBlogSnapshot(): Promise<BlogPost[]> {
-  const [rss, saved] = await Promise.all([loadRssPosts(), loadSavedCases()]);
-  return mergeCases(saved.casesOnly ? [] : rss, saved.cases);
+  const saved = await loadSavedCases();
+  return mergeCases(saved.casesOnly ? [] : await loadRssPosts(), saved.cases);
 }
 
 /** Every URL the static site serves — same rules as src/routes/sitemap[.]xml.ts. */

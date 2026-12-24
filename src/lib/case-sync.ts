@@ -38,6 +38,20 @@ export function postToDraft(post: BlogPost, today: string) {
   };
 }
 
+/** RSS 파서가 제목 없는 글에 붙이는 표시. */
+const NO_TITLE = "(제목 없음)";
+
+/** 원문 제목과 원문 주소(글번호)를 모두 읽을 수 있는 글만 사례로 저장한다. */
+export function hasSource(post: Pick<BlogPost, "postId" | "title">): boolean {
+  const title = post.title.trim();
+  return Boolean(post.postId) && title !== "" && title !== NO_TITLE;
+}
+
+/** AI 변환을 마친 수집 글은 원문 제목과 원문 주소가 있을 때만 자동으로 공개한다. */
+export function canAutoPublish(row: { source: string; title: string | null; naver_url: string | null }): boolean {
+  return row.source === "rss" && Boolean(row.title?.trim()) && Boolean(row.naver_url?.trim());
+}
+
 /** 이미 저장된 글번호는 중복, 글번호·제목을 읽을 수 없는 글은 실패로 나눈다. */
 export function classifyPosts(posts: BlogPost[], existingPostIds: Iterable<string>) {
   const seen = new Set(existingPostIds);
@@ -45,7 +59,7 @@ export function classifyPosts(posts: BlogPost[], existingPostIds: Iterable<strin
   let duplicates = 0;
   let failed = 0;
   for (const post of posts) {
-    if (!post.postId || !post.title.trim()) failed += 1;
+    if (!hasSource(post)) failed += 1;
     else if (seen.has(post.postId)) duplicates += 1;
     else {
       seen.add(post.postId);

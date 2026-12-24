@@ -8,7 +8,7 @@ import { CtaBlock, RelatedLinks } from "@/components/RelatedLinks";
 import { QASection } from "@/components/QASection";
 import { fieldQA } from "@/lib/geo-qa";
 
-const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io" : "https://happy-seolbi.lovable.app";
+const SITE_URL = "https://happyseolbi.github.io";
 
 export const Route = createFileRoute("/field/$slug")({
   loader: async ({ context, params }) => {
@@ -288,7 +288,7 @@ function FieldDetail() {
       {post.link && (
         <div className="mt-8 text-center">
           <a
-            href={NAVER_BLOG_URL}
+            href={post.link}
             target="_blank"
             rel="noopener noreferrer nofollow"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-border bg-card text-sm font-semibold hover:border-primary hover:text-primary transition"

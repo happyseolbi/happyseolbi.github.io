@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { useState } from "react";
-const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io" : "https://happy-seolbi.lovable.app";
+const SITE_URL = "https://happyseolbi.github.io";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({

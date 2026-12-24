@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ExternalLink, ImageIcon, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
-const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io" : "https://happy-seolbi.lovable.app";
+const SITE_URL = "https://happyseolbi.github.io";
 
 
 
@@ -36,10 +36,10 @@ export const Route = createFileRoute("/blog")({
     };
   },
 
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div className="max-w-6xl mx-auto px-4 py-20 text-center">
-      <h1 className="text-2xl font-bold">블로그를 불러올 수 없습니다</h1>
-      <p className="mt-2 text-muted-foreground text-sm">{(error as Error).message}</p>
+      <h1 className="text-2xl font-bold">시공사례를 불러올 수 없습니다</h1>
+      <p className="mt-2 text-muted-foreground text-sm">잠시 후 다시 시도해 주세요. 급하신 경우 전화로 문의해 주세요.</p>
       <a
         href={NAVER_BLOG_URL}
         target="_blank"

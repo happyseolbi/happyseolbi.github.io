@@ -15,9 +15,9 @@ export const Route = createFileRoute("/services")({
         property: "og:description",
         content: "안산·시흥·화성 누수탐지, 배관공사, 하수구막힘, 맨홀공사, 고압세척 서비스 안내 | 행복한설비",
       },
-      { property: "og:url", content: "https://happy-seolbi.lovable.app/services" },
+      { property: "og:url", content: "https://happyseolbi.github.io/services" },
     ],
-    links: [{ rel: "canonical", href: "https://happy-seolbi.lovable.app/services" }],
+    links: [{ rel: "canonical", href: "https://happyseolbi.github.io/services" }],
   }),
   component: Services,
 });

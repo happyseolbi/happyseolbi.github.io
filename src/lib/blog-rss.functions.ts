@@ -20,39 +20,35 @@ async function fetchRss(): Promise<BlogPost[]> {
 
 type Saved = { cases: FieldCase[]; casesOnly: boolean };
 
-/** 공개 상태 시공사례와 노출 설정. 저장소에 닿지 못하면 RSS 글을 그대로 보여준다. */
+function savedConfig() {
+  const url = import.meta.env["VITE_SUPABASE_URL"] as string | undefined;
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined;
+  return { url, key };
+}
+
+/** 공개 상태 시공사례와 노출 설정. 저장소에 닿지 못하면 오류를 낸다 (네이버 글로 대신하지 않는다). */
 async function loadSaved(): Promise<Saved> {
-  const url = process.env["SUPABASE_URL"] ?? (import.meta.env["VITE_SUPABASE_URL"] as string | undefined);
-  const key =
-    process.env["SUPABASE_PUBLISHABLE_KEY"] ?? (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined);
-  if (!url || !key) return { cases: [], casesOnly: false };
-  try {
-    const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
-    return { cases, casesOnly };
-  } catch (error) {
-    console.warn(`Saved field cases unavailable: ${String(error)}`);
-    return { cases: [], casesOnly: false };
-  }
+  const env = savedConfig();
+  const url = process.env["SUPABASE_URL"] ?? env.url;
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? env.key;
+  if (!url || !key) throw new Error("시공사례 저장소 설정을 찾을 수 없습니다.");
+  const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
+  return { cases, casesOnly };
 }
 
 /**
- * "승인된 사례만 표시"가 켜져 있으면 공개 상태 사례만, 꺼져 있으면 RSS 글 + 공개 상태 사례.
- * RSS만 실패하면 저장된 사례만으로 목록을 만든다.
+ * 저장된 공개 사례가 기준이다. "승인된 사례만 표시"가 꺼져 있는 전환 기간에만 RSS 글을 함께 보여 준다.
+ * 저장소를 읽지 못하면 RSS 글로 대신하지 않고 오류를 낸다.
  */
 async function fetchAllPosts(): Promise<BlogPost[]> {
-  const [rss, saved] = await Promise.all([
-    fetchRss().then(
-      (posts) => ({ posts, error: null }),
-      (error: unknown) => ({ posts: null, error }),
-    ),
-    loadSaved(),
-  ]);
+  const saved = await loadSaved();
   if (saved.casesOnly) return mergeCases([], saved.cases);
-  if (rss.posts === null) {
-    if (saved.cases.length === 0) throw rss.error;
+  try {
+    return mergeCases(await fetchRss(), saved.cases);
+  } catch (error) {
+    if (saved.cases.length === 0) throw error;
     return mergeCases([], saved.cases);
   }
-  return mergeCases(rss.posts, saved.cases);
 }
 
 let staticSnapshot: Promise<BlogPost[]> | undefined;
@@ -73,8 +69,25 @@ async function loadStaticSnapshot(): Promise<BlogPost[]> {
   return (await res.json()) as BlogPost[];
 }
 
+/**
+ * GitHub Pages 방문자 화면: 같은 저장소의 공개 사례를 바로 읽어, 다음 빌드 전에도 새 사례가 보인다.
+ * 저장소에 닿지 못하거나 전환 기간(RSS 병행)이면 빌드 때 만든 목록을 쓴다.
+ */
+async function loadStaticLive(): Promise<BlogPost[]> {
+  const { url, key } = savedConfig();
+  if (url && key) {
+    try {
+      const [cases, casesOnly] = await Promise.all([fetchFieldCases(url, key), fetchCasesOnly(url, key)]);
+      if (casesOnly) return mergeCases([], cases);
+    } catch (error) {
+      console.warn(`Saved field cases unavailable, using the build snapshot: ${String(error)}`);
+    }
+  }
+  return loadStaticSnapshot();
+}
+
 export const blogPostsQueryOptions = queryOptions<BlogPost[]>({
   queryKey: ["blog-rss"],
-  queryFn: () => (STATIC_SITE && typeof window !== "undefined" ? loadStaticSnapshot() : getBlogPosts()),
-  staleTime: STATIC_SITE ? Infinity : 1000 * 60 * 10,
+  queryFn: () => (STATIC_SITE && typeof window !== "undefined" ? loadStaticLive() : getBlogPosts()),
+  staleTime: 1000 * 60 * 10,
 });

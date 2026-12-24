@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { convertNext, runSync } from "./case-sync.server";
+import { convertNext, runSync, showCasesOnlyWhenReady } from "./case-sync.server";
 
 /** 로그인만으로는 부족하다: 관리자 역할이 있어야 수집·변환을 실행할 수 있다. */
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
@@ -23,5 +23,7 @@ export const convertNextCase = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
-    return convertNext();
+    const result = await convertNext();
+    if (result.remaining === 0 && !result.stop) await showCasesOnlyWhenReady();
+    return result;
   });

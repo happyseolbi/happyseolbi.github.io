@@ -2,7 +2,7 @@
 import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { parseRss, RSS_URL } from "./blog-rss.parse";
-import { classifyPosts, kstDate, postToDraft } from "./case-sync";
+import { canAutoPublish, classifyPosts, hasSource, kstDate, postToDraft } from "./case-sync";
 import { BUILDING_TYPES, REGION_DEFS, SERVICE_DEFS } from "./seo-taxonomy";
 
 export type SyncResult = {
@@ -34,6 +34,11 @@ export async function runSync(trigger: "manual" | "cron"): Promise<SyncResult> {
     const { fresh, duplicates, failed } = classifyPosts(posts, known);
     result.duplicates = duplicates;
     result.failed = failed;
+    if (failed > 0) {
+      // 원문 제목이나 주소가 없는 글은 저장·공개하지 않고 수집 기록에 이유를 남긴다.
+      const names = posts.filter((p) => !hasSource(p)).map((p) => p.title || p.link || "제목·주소 없음");
+      result.error = `원문 제목이나 주소를 읽을 수 없어 저장하지 않은 글 ${failed}건: ${names.join(", ")}`.slice(0, 500);
+    }
 
     if (fresh.length > 0) {
       const today = kstDate(new Date().toISOString()) ?? "";
@@ -179,7 +184,7 @@ async function pendingCount(): Promise<number> {
 export async function convertNext(): Promise<ConvertResult> {
   const next = await supabaseAdmin
     .from("field_cases")
-    .select("id,title,content,source_text,region,dong,work_type,building_type,symptom")
+    .select("id,title,content,source_text,region,dong,work_type,building_type,symptom,source,naver_url")
     .eq("ai_status", "pending")
     .eq("status", "draft")
     .order("work_date", { ascending: false })
@@ -223,8 +228,31 @@ export async function convertNext(): Promise<ConvertResult> {
       materials: clean(out.materials),
       ai_status: "done",
       ai_error: null,
+      // 원문 제목·주소가 확인된 수집 글은 변환이 끝나면 바로 공개한다.
+      status: canAutoPublish({ source: row.source, title, naver_url: row.naver_url }) ? "published" : "draft",
     })
     .match(guard(row.id));
   if (saved.error) throw new Error(saved.error.message);
   return { converted: title, failed: false, remaining: await pendingCount(), stop: null };
+}
+
+/**
+ * 변환 대기 글이 하나도 남지 않고 공개 사례가 있으면, 홈페이지가 저장된 사례만 보여 주도록 전환한다.
+ * 변환이 끝나기 전에 전환하면 홈페이지 사례가 한꺼번에 사라지므로 그때까지는 기다린다.
+ */
+export async function showCasesOnlyWhenReady(): Promise<boolean> {
+  if ((await pendingCount()) > 0) return false;
+  const published = await supabaseAdmin
+    .from("field_cases")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "published");
+  if (published.error || !published.count) return false;
+  const { data, error } = await supabaseAdmin
+    .from("site_settings")
+    .update({ cases_only: true, updated_at: new Date().toISOString() })
+    .eq("id", true)
+    .eq("cases_only", false)
+    .select("id");
+  if (error) console.error("[case-sync] could not switch to saved cases only:", error.message);
+  return (data?.length ?? 0) > 0;
 }

@@ -80,7 +80,7 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
           break;
         }
         if (r.remaining === 0) {
-          setNotice("AI 변환을 마쳤습니다. 내용을 확인한 뒤 공개해 주세요.");
+          setNotice("AI 변환을 마쳤습니다. 변환된 사례는 자동으로 공개되었습니다.");
           break;
         }
         if (stopRequested.current) {
@@ -141,8 +141,14 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
       <div>
         <h2 className="text-lg font-bold">네이버 블로그 수집</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          네이버 RSS에서 받을 수 있는 최근 50건과 새 글을 임시저장으로 가져옵니다. RSS에는 본문 앞부분과 사진 1장만 들어
-          있어, 나머지 내용과 사진은 직접 보완해 주세요.
+          매시간 네이버 RSS에서 새 글을 확인해 저장하고, AI가 원문에 있는 내용만으로 정리한 뒤 자동으로 공개합니다. 같은
+          글은 글번호로 구분해 한 번만 저장되며, 저장된 사례는 개수 제한 없이 계속 쌓입니다. 원문 제목이나 주소가 없는
+          글, AI 변환에 실패한 글은 공개하지 않습니다.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          네이버 RSS는 최근 50건의 본문 앞부분과 사진 1장만 제공합니다. 그보다 오래된 과거 글(약 1,866건)은 RSS에 들어
+          있지 않아 가져오지 못했으며, 네이버가 블로그 페이지 자동 수집을 금지하고 있어 다른 방법으로도 가져오지
+          않았습니다.
         </p>
       </div>
 
@@ -197,6 +203,11 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
             마지막 수집이 실패했습니다: {last.error ?? "알 수 없는 오류"}
           </p>
         )}
+        {last?.ok && last.error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {last.error}
+          </p>
+        )}
         <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
           {runs.data?.map((r) => (
             <li key={r.id}>
@@ -207,13 +218,21 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
         </ul>
       </div>
 
+      <div className="pt-4 border-t border-border text-sm text-muted-foreground space-y-1">
+        <h3 className="text-sm font-semibold text-foreground">자료가 저장되는 곳</h3>
+        <p>시공사례와 사진, 관리자 계정은 Lovable Cloud 데이터베이스 한 곳에 저장됩니다. Lovable 주소와 GitHub 홈페이지가 같은 데이터베이스를 읽습니다.</p>
+        <p>홈페이지 화면(코드)은 Lovable에서 수정하면 연결된 GitHub 저장소로 자동 전달되고, GitHub이 happyseolbi.github.io에 다시 배포합니다.</p>
+        <p>새 사례는 GitHub 홈페이지 목록에 바로 나타나며, 검색엔진용 개별 페이지와 사이트맵은 6시간마다 다시 만들어집니다.</p>
+      </div>
+
       <div className="pt-4 border-t border-border grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center">
         <div className="min-w-0">
           <Label htmlFor="cases-only" className="font-semibold">
             홈페이지에 승인된 시공사례만 표시
           </Label>
           <p className="mt-1 text-sm text-muted-foreground">
-            끄면 지금처럼 네이버 블로그 글과 공개 사례를 함께 보여 줍니다. 켜면 공개 상태 사례({published}건)만 보여 줍니다.
+            켜면 저장된 공개 사례({published}건)만 보여 줍니다. 끄면 네이버 블로그 글과 공개 사례를 함께 보여 줍니다. AI 변환
+            대기 글이 모두 처리되면 자동으로 켜집니다.
           </p>
         </div>
         <Switch

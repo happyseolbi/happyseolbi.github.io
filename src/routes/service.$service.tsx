@@ -8,7 +8,7 @@ import { FieldGrid } from "@/components/FieldCard";
 import { CtaBlock, RelatedLinks } from "@/components/RelatedLinks";
 import { activeTopics } from "@/lib/topics";
 
-const SITE_URL = import.meta.env.VITE_STATIC_SITE === "true" ? "https://happyseolbi.github.io" : "https://happy-seolbi.lovable.app";
+const SITE_URL = "https://happyseolbi.github.io";
 
 export const Route = createFileRoute("/service/$service")({
   loader: async ({ context, params }) => {
