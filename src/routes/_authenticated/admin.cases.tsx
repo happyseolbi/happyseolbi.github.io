@@ -217,7 +217,7 @@ function AdminCases() {
   const save = useMutation({
     mutationFn: async (values: FormValues) => {
       const row = toRow(values);
-      // 관리자가 직접 고친 글은 AI 변환이 덮어쓰지 않도록 대기 목록에서 뺀다.
+      // 관리자가 직접 고친 글은 자동 공개 대상에서 뺀다 (임시저장으로 두면 그대로 유지된다).
       const { error } = editingId
         ? await supabase.from("field_cases").update(row).eq("id", editingId)
         : await supabase.from("field_cases").insert(row);
@@ -597,8 +597,6 @@ function AdminCases() {
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         <Badge variant={c.status === "published" ? "default" : "secondary"}>{STATUS_LABEL[asStatus(c.status)]}</Badge>
                         {c.source === "rss" && <Badge variant="outline">네이버 수집</Badge>}
-                        {c.ai_status === "pending" && <Badge variant="outline">AI 변환 대기</Badge>}
-                        {c.ai_status === "failed" && <Badge variant="destructive">AI 변환 실패</Badge>}
                       </div>
                     </div>
                     <div className="col-span-3 sm:col-span-1 flex flex-wrap gap-2">
@@ -614,7 +612,7 @@ function AdminCases() {
                         disabled={remove.isPending}
                         aria-label={`${c.title} 삭제`}
                         onClick={() => {
-                          const note = c.source === "rss" ? "\n네이버에서 가져온 글은 다음 수집 때 임시저장으로 다시 들어올 수 있습니다. 홈페이지에서만 내리려면 임시저장 상태로 바꿔 주세요." : "";
+                          const note = c.source === "rss" ? "\n네이버에서 가져온 글은 최근 50건 안에 있으면 다음 수집 때 다시 공개 상태로 들어옵니다. 홈페이지에서만 내리려면 임시저장 상태로 바꿔 주세요." : "";
                           if (window.confirm(`"${c.title}" 시공사례를 삭제할까요? 되돌릴 수 없습니다.${note}`)) remove.mutate(c);
                         }}
                       >
@@ -624,7 +622,6 @@ function AdminCases() {
                   </div>
                   {previewId === c.id && (
                     <div className="mt-4 pt-4 border-t border-border space-y-3 text-sm">
-                      {c.ai_error && <p className="text-destructive">AI 변환 실패 사유: {c.ai_error}</p>}
                       <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                         {(
                           [

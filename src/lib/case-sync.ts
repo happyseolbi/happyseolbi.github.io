@@ -1,4 +1,4 @@
-// 네이버 RSS 글을 시공사례 임시저장 행으로 바꾸는 순수 함수. 서버·브라우저 어디서든 쓸 수 있다.
+// 네이버 RSS 글을 시공사례 행으로 바꾸는 순수 함수. 서버·브라우저 어디서든 쓸 수 있다.
 import type { BlogPost } from "./blog-rss.parse";
 
 export type CaseStatus = "draft" | "reviewed" | "published";
@@ -16,8 +16,8 @@ export function kstDate(pubDate: string): string | null {
   return new Date(t + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-/** RSS 글 한 건을 임시저장 사례로. 승인 전에는 홈페이지에 나가지 않는다. */
-export function postToDraft(post: BlogPost, today: string) {
+/** RSS 글 한 건을 공개 사례로. RSS가 준 제목·요약·사진·원문 주소·발행일만 담고 내용을 새로 만들지 않는다. */
+export function postToCase(post: BlogPost, today: string) {
   return {
     title: post.title,
     region: post.region,
@@ -32,9 +32,9 @@ export function postToDraft(post: BlogPost, today: string) {
     source_text: post.summary,
     naver_url: post.link,
     slug: post.slug,
-    status: "draft" as const,
+    status: "published" as const,
     source: "rss" as const,
-    ai_status: "pending" as const,
+    ai_status: "none" as const,
   };
 }
 
@@ -45,11 +45,6 @@ const NO_TITLE = "(제목 없음)";
 export function hasSource(post: Pick<BlogPost, "postId" | "title">): boolean {
   const title = post.title.trim();
   return Boolean(post.postId) && title !== "" && title !== NO_TITLE;
-}
-
-/** AI 변환을 마친 수집 글은 원문 제목과 원문 주소가 있을 때만 자동으로 공개한다. */
-export function canAutoPublish(row: { source: string; title: string | null; naver_url: string | null }): boolean {
-  return row.source === "rss" && Boolean(row.title?.trim()) && Boolean(row.naver_url?.trim());
 }
 
 /** 이미 저장된 글번호는 중복, 글번호·제목을 읽을 수 없는 글은 실패로 나눈다. */

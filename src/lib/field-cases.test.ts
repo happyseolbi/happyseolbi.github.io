@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRss } from "./blog-rss.parse";
 import { storagePath, unusedImages } from "./case-images";
-import { canAutoPublish, classifyPosts, hasSource, kstDate, postToDraft } from "./case-sync";
+import { classifyPosts, hasSource, kstDate, postToCase } from "./case-sync";
 import { caseToPost, mergeCases, type FieldCase } from "./field-cases";
 
 const rss = parseRss(`<rss><item><title><![CDATA[안산 고잔동 빌라 누수탐지]]></title>
@@ -94,9 +94,15 @@ describe("collecting Naver posts for review", () => {
     expect(classifyPosts([...rss, ...rss], []).fresh.length).toBe(1);
   });
 
-  it("stores collected posts as drafts that keep the original link, address and date", () => {
-    const draft = postToDraft(rss[0]!, "2026-12-23");
-    expect(draft.status).toBe("draft");
+  it("publishes collected posts right away with only what the RSS feed gave", () => {
+    const draft = postToCase(rss[0]!, "2026-12-23");
+    expect(draft.status).toBe("published");
+    expect(draft.ai_status).toBe("none");
+    expect(draft.title).toBe("안산 고잔동 빌라 누수탐지");
+    expect(draft.content).toBe(rss[0]!.summary);
+    expect(draft).not.toHaveProperty("cause");
+    expect(draft).not.toHaveProperty("method");
+    expect(draft).not.toHaveProperty("materials");
     expect(draft.naver_url).toBe("https://blog.naver.com/stind1212/2230000000001");
     expect(draft.slug).toBe(rss[0]!.slug);
     expect(draft.work_date).toBe("2026-09-07");
@@ -126,13 +132,5 @@ describe("automatic publishing of collected posts", () => {
     expect(hasSource(post())).toBe(true);
     expect(hasSource(post({ postId: "" }))).toBe(false);
     expect(hasSource(post({ title: "(제목 없음)" }))).toBe(false);
-  });
-
-  it("publishes a converted Naver post only when it has a title and an original address", () => {
-    const row = { source: "rss", title: "안산 누수탐지", naver_url: "https://blog.naver.com/stind1212/2230000000001" };
-    expect(canAutoPublish(row)).toBe(true);
-    expect(canAutoPublish({ ...row, naver_url: null })).toBe(false);
-    expect(canAutoPublish({ ...row, title: " " })).toBe(false);
-    expect(canAutoPublish({ ...row, source: "manual" })).toBe(false);
   });
 });

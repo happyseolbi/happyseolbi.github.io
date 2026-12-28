@@ -1,18 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
-import { RefreshCw, Sparkles, Square } from "lucide-react";
+import { useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { convertNextCase, syncNaverPosts } from "@/lib/case-sync.functions";
+import { syncNaverPosts } from "@/lib/case-sync.functions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 
 type CaseRow = Database["public"]["Tables"]["field_cases"]["Row"];
 
-// GitHub Pages에는 서버가 없어 수집·AI 변환을 실행할 수 없다.
+// GitHub Pages에는 서버가 없어 수집을 실행할 수 없다.
 const STATIC_SITE = import.meta.env["VITE_STATIC_SITE"] === "true";
 const RUNS_KEY = ["admin-sync-runs"] as const;
 const SETTINGS_KEY = ["admin-site-settings"] as const;
@@ -23,7 +22,6 @@ const when = (iso: string) =>
 export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChanged: () => Promise<void> }) {
   const queryClient = useQueryClient();
   const sync = useServerFn(syncNaverPosts);
-  const convert = useServerFn(convertNextCase);
 
   const runs = useQuery({
     queryKey: RUNS_KEY,
@@ -43,13 +41,6 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
   });
 
   const [notice, setNotice] = useState<string | null>(null);
-  const [converting, setConverting] = useState(false);
-  const stopRequested = useRef(false);
-
-  const collected = cases.filter((c) => c.source === "rss");
-  const pending = collected.filter((c) => c.ai_status === "pending" && c.status === "draft").length;
-  const failed = collected.filter((c) => c.ai_status === "failed").length;
-  const handled = collected.length - pending;
   const published = cases.filter((c) => c.status === "published").length;
 
   const collect = useMutation({
@@ -64,48 +55,6 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
       await onChanged();
     },
     onError: () => setNotice("수집하지 못했습니다. 잠시 후 다시 시도해 주세요."),
-  });
-
-  async function convertAll() {
-    stopRequested.current = false;
-    setConverting(true);
-    setNotice(null);
-    try {
-      // 한 번에 한 건씩 차례로 처리한다. 중간에 멈추거나 창을 닫아도 남은 글은 대기 상태로 남는다.
-      for (;;) {
-        const r = await convert();
-        await onChanged();
-        if (r.stop) {
-          setNotice(r.stop);
-          break;
-        }
-        if (r.remaining === 0) {
-          setNotice("AI 변환을 마쳤습니다. 변환된 사례는 자동으로 공개되었습니다.");
-          break;
-        }
-        if (stopRequested.current) {
-          setNotice(`AI 변환을 멈췄습니다. 남은 ${r.remaining}건은 나중에 이어서 진행할 수 있습니다.`);
-          break;
-        }
-      }
-    } catch {
-      setNotice("AI 변환 중 문제가 생겼습니다. 다시 시작하면 남은 글부터 이어서 진행합니다.");
-    } finally {
-      setConverting(false);
-    }
-  }
-
-  const retryFailed = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("field_cases")
-        .update({ ai_status: "pending", ai_error: null })
-        .eq("ai_status", "failed")
-        .eq("status", "draft");
-      if (error) throw new Error(error.message);
-    },
-    onSuccess: onChanged,
-    onError: () => setNotice("다시 시도 목록에 넣지 못했습니다."),
   });
 
   const setCasesOnly = useMutation({
@@ -141,9 +90,9 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
       <div>
         <h2 className="text-lg font-bold">네이버 블로그 수집</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          매시간 네이버 RSS에서 새 글을 확인해 저장하고, AI가 원문에 있는 내용만으로 정리한 뒤 자동으로 공개합니다. 같은
-          글은 글번호로 구분해 한 번만 저장되며, 저장된 사례는 개수 제한 없이 계속 쌓입니다. 원문 제목이나 주소가 없는
-          글, AI 변환에 실패한 글은 공개하지 않습니다.
+          매시간 네이버 RSS에서 새 글을 확인해, RSS가 제공하는 제목·요약·사진·원문 주소·발행일을 그대로 저장하고 바로
+          공개합니다. 내용을 새로 만들거나 고쳐 쓰지 않습니다. 같은 글은 글번호로 구분해 한 번만 저장되며, 저장된 사례는
+          RSS에서 빠져도 지워지지 않고 계속 쌓입니다. 원문 제목이나 주소가 없는 글은 저장하지 않습니다.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           네이버 RSS는 최근 50건의 본문 앞부분과 사진 1장만 제공합니다. 그보다 오래된 과거 글(약 1,866건)은 RSS에 들어
@@ -153,38 +102,12 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
       </div>
 
       {STATIC_SITE ? (
-        <p className="text-sm text-muted-foreground">수집과 AI 변환은 Lovable 주소의 관리자 화면에서 실행할 수 있습니다.</p>
+        <p className="text-sm text-muted-foreground">수집은 Lovable 주소의 관리자 화면에서 실행할 수 있습니다.</p>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => collect.mutate()} disabled={collect.isPending || converting}>
+          <Button onClick={() => collect.mutate()} disabled={collect.isPending}>
             <RefreshCw className="w-4 h-4" /> {collect.isPending ? "가져오는 중…" : "네이버 글 가져오기"}
           </Button>
-          {converting ? (
-            <Button variant="outline" onClick={() => (stopRequested.current = true)}>
-              <Square className="w-4 h-4" /> 변환 멈추기
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={convertAll} disabled={pending === 0 || collect.isPending}>
-              <Sparkles className="w-4 h-4" /> AI 변환 시작 ({pending}건 대기)
-            </Button>
-          )}
-          {failed > 0 && !converting && (
-            <Button variant="outline" onClick={() => retryFailed.mutate()} disabled={retryFailed.isPending}>
-              실패 {failed}건 다시 시도
-            </Button>
-          )}
-        </div>
-      )}
-
-      {collected.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-semibold">AI 변환 진행률</span>
-            <span className="text-muted-foreground">
-              {handled} / {collected.length}건{failed > 0 ? ` (실패 ${failed}건)` : ""}
-            </span>
-          </div>
-          <Progress className="mt-2" value={(handled / collected.length) * 100} aria-label="AI 변환 진행률" />
         </div>
       )}
 
@@ -212,7 +135,7 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
           {runs.data?.map((r) => (
             <li key={r.id}>
               {when(r.started_at)} · {r.trigger === "cron" ? "자동" : "수동"} ·{" "}
-              {r.ok ? `확인 ${r.found} / 추가 ${r.added} / 중복 ${r.duplicates} / 실패 ${r.failed}${r.converted ? ` / AI 변환 ${r.converted}` : ""}` : "오류"}
+              {r.ok ? `확인 ${r.found} / 추가 ${r.added} / 중복 ${r.duplicates} / 실패 ${r.failed}` : "오류"}
             </li>
           ))}
         </ul>
@@ -228,11 +151,11 @@ export function CaseSyncPanel({ cases, onChanged }: { cases: CaseRow[]; onChange
       <div className="pt-4 border-t border-border grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center">
         <div className="min-w-0">
           <Label htmlFor="cases-only" className="font-semibold">
-            홈페이지에 승인된 시공사례만 표시
+            홈페이지에 저장된 시공사례만 표시
           </Label>
           <p className="mt-1 text-sm text-muted-foreground">
-            켜면 저장된 공개 사례({published}건)만 보여 줍니다. 끄면 네이버 블로그 글과 공개 사례를 함께 보여 줍니다. AI 변환
-            대기 글이 모두 처리되면 자동으로 켜집니다.
+            켜면 저장된 공개 사례({published}건)만 보여 줍니다. 끄면 네이버 블로그 글과 공개 사례를 함께 보여 줍니다. 켜 두는
+            것이 기본입니다.
           </p>
         </div>
         <Switch
