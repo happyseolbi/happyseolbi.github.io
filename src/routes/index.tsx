@@ -5,7 +5,7 @@ import { Phone, ShieldCheck, Clock, MapPin, Wrench, Droplets, Search, CheckCircl
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
 import { REGION_DEFS, FEATURED_SERVICES } from "@/lib/seo-taxonomy";
 import { FieldGrid } from "@/components/FieldCard";
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 const TITLE = "안산·시흥·화성 누수탐지·배관공사·하수구막힘 전문 | 행복한설비";
 const DESC =

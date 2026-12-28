@@ -36,7 +36,7 @@ const CHANNELS = [
 
 const UTM_SERVICES = ["누수탐지", "배관공사", "하수구막힘", "고압세척", "맨홀공사", "수도공사", "기타"];
 
-const SITE = "https://happyseolbi.github.io";
+const SITE = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 function AdminStats() {
   const [service, setService] = useState(UTM_SERVICES[0]);

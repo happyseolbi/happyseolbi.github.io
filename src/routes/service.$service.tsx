@@ -8,7 +8,7 @@ import { FieldGrid } from "@/components/FieldCard";
 import { CtaBlock, RelatedLinks } from "@/components/RelatedLinks";
 import { activeTopics } from "@/lib/topics";
 
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 export const Route = createFileRoute("/service/$service")({
   loader: async ({ context, params }) => {

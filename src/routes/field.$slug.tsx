@@ -8,7 +8,7 @@ import { CtaBlock, RelatedLinks } from "@/components/RelatedLinks";
 import { QASection } from "@/components/QASection";
 import { fieldQA } from "@/lib/geo-qa";
 
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 export const Route = createFileRoute("/field/$slug")({
   loader: async ({ context, params }) => {

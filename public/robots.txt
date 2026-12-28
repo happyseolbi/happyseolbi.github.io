@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://happyseolbi.github.io/sitemap.xml
+Sitemap: https://ansan-hwaseong-leak-fixers.lovable.app/sitemap.xml

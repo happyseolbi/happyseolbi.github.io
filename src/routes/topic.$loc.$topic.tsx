@@ -8,7 +8,7 @@ import { findTopic, summarizeTopic, TOPIC_MIN_POSTS } from "@/lib/topics";
 import { FieldGrid } from "@/components/FieldCard";
 import { CtaBlock } from "@/components/RelatedLinks";
 
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 export const Route = createFileRoute("/topic/$loc/$topic")({
   loader: async ({ context, params }) => {

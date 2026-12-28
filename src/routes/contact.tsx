@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { useState } from "react";
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({

@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ExternalLink, ImageIcon, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
-const SITE_URL = "https://happyseolbi.github.io";
+const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 
 

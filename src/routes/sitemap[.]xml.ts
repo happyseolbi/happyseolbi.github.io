@@ -4,7 +4,7 @@ import { getBlogPosts } from "@/lib/blog-rss.functions";
 import { REGION_DEFS, SERVICE_DEFS } from "@/lib/seo-taxonomy";
 import { activeTopics } from "@/lib/topics";
 
-const BASE_URL = "https://happyseolbi.github.io";
+const BASE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 interface SitemapEntry {
   path: string;
