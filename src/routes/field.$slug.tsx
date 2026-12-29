@@ -48,6 +48,7 @@ export const Route = createFileRoute("/field/$slug")({
     const desc = post.seoDescription;
     const meta: Array<Record<string, string>> = [
       { title },
+      { name: "robots", content: "noindex,follow" },
       { name: "description", content: desc },
       { name: "keywords", content: post.tags.join(", ") },
       { property: "og:title", content: title },

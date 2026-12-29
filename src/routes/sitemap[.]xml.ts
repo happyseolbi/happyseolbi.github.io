@@ -48,14 +48,6 @@ export const Route = createFileRoute("/sitemap.xml")({
           for (const t of activeTopics(posts)) {
             entries.push({ path: `/topic/${t.loc.slug}/${encodeURI(t.topic.slug)}`, changefreq: "weekly", priority: "0.7" });
           }
-          for (const p of posts) {
-            entries.push({
-              path: `/field/${encodeURI(p.slug)}`,
-              lastmod: p.pubDate ? new Date(p.pubDate).toISOString() : undefined,
-              changefreq: "monthly",
-              priority: "0.7",
-            });
-          }
         } catch {
           // RSS unavailable — ship static entries only
         }

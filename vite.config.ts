@@ -78,7 +78,8 @@ function blogSnapshotPlugin(posts: BlogPost[]): Plugin {
     generateBundle() {
       if (this.environment.name !== "client") return;
       this.emitFile({ type: "asset", fileName: "blog-posts.json", source: JSON.stringify(posts) });
-      const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin") && path !== "/auth" && path !== "/reset-password");
+      // Keep /field/ pages prerendered and crawlable, but exclude the noindex detail pages from the sitemap.
+      const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin") && !path.startsWith("/field/") && path !== "/auth" && path !== "/reset-password");
       const latestDate = posts.map((post) => new Date(post.pubDate)).filter((date) => !Number.isNaN(date.getTime())).sort((a, b) => b.getTime() - a.getTime())[0];
       const lastmod = latestDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10);
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
