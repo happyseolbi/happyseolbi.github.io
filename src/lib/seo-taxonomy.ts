@@ -79,6 +79,19 @@ export const REGION_DEFS: RegionDef[] = [
 
 export const INDUSTRIAL_PARKS = ["반월공단", "시화공단"];
 
+export const WATER_THAWING_SLUG = "water-freezing-thawing";
+export const WATER_THAWING_TITLE = "수도동파·해빙 전문업체 | 안산·시흥·화성 행복한설비";
+export const WATER_THAWING_DESCRIPTION = "안산·시흥·화성 수도동파 및 언수도 해빙 전문 행복한설비입니다. 주택, 아파트, 빌라, 공장 수도배관 동결과 스팀 해빙 작업을 진행합니다.";
+const WATER_THAWING_KEYWORDS = ["수도동파", "언수도", "수도얼음", "수도안나옴", "수도해빙", "배관동결", "스팀해빙", "수도녹이기", "수도가얼었을때", "물이얼어서안나옴", "동파된수도관복구", "공장수도동파", "산업시설수도해빙"];
+
+/** 공백 변형을 허용하되 계절·한파만으로는 분류하지 않는다. */
+export function isWaterThawing(text: string): boolean {
+  const compact = text.replace(/\s+/g, "").replace(/동파(?:예방|방지)/g, "예방");
+  return WATER_THAWING_KEYWORDS.some((k) => compact.includes(k)) ||
+    /(?:수도|급수|배관|수도관|물).{0,16}(?:얼어|얼었|얼음|동결|해빙|동파)/.test(compact) ||
+    /(?:동파|동결|해빙).{0,12}(?:수도|급수|배관|수도관)/.test(compact);
+}
+
 export const SERVICE_DEFS: ServiceDef[] = [
   { featured: true, slug: "nusu-tamji", name: "누수탐지", keywords: ["누수탐지", "누수 탐지", "누수점검", "청음", "열화상", "누수위치"], desc: "청음기·열화상 카메라 등 최신 장비로 정확한 누수 위치를 비파괴 진단합니다." },
   { slug: "nusu-gongsa", name: "누수공사", keywords: ["누수공사", "누수 공사", "누수보수", "누수수리", "누수"], desc: "탐지된 누수 지점을 최소 타공으로 신속하게 보수·시공합니다." },
@@ -129,6 +142,7 @@ export const SERVICE_DEFS: ServiceDef[] = [
   { slug: "pyesugwan-gowap", name: "폐수관고압세척", keywords: ["폐수관", "폐수 배관"], desc: "공장 폐수관 내부 스케일을 고압 세척합니다." },
   { slug: "hasu-secheok", name: "하수배관세척", keywords: ["하수배관세척", "배관세척"], desc: "하수 배관 내부를 세척해 흐름을 개선합니다." },
   { slug: "manhol-cheongso", name: "맨홀청소", keywords: ["맨홀청소", "맨홀 청소"], desc: "맨홀 내부 준설·청소." },
+  { featured: true, slug: WATER_THAWING_SLUG, name: "수도동파·해빙", keywords: WATER_THAWING_KEYWORDS, desc: "겨울철 수도 동파, 배관 동결, 언수도 해빙 및 공장·상가·주택 수도 복구 작업" },
 ];
 
 export const BUILDING_TYPES = [
@@ -180,9 +194,12 @@ export function findServices(text: string): ServiceDef[] {
   const scored = SERVICE_DEFS.map((s) => ({
     s,
     len: Math.max(0, ...s.keywords.filter((k) => text.includes(k)).map((k) => k.length)),
-  })).filter((x) => x.len > 0);
+  })).filter((x) => x.s.slug !== WATER_THAWING_SLUG && x.len > 0);
   scored.sort((a, b) => b.len - a.len);
-  return scored.slice(0, 6).map((x) => x.s);
+  const services = scored.slice(0, 6).map((x) => x.s);
+  const thawing = serviceBySlug(WATER_THAWING_SLUG);
+  if (thawing && isWaterThawing(text)) services.push(thawing);
+  return services;
 }
 
 export function findAll(text: string, list: string[], max = 6): string[] {

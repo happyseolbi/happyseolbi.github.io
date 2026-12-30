@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Droplets, Search, Wrench, Flame, Building2, ShowerHead } from "lucide-react";
 
 export const Route = createFileRoute("/services")({
@@ -16,6 +16,8 @@ export const Route = createFileRoute("/services")({
         content: "안산·시흥·화성 누수탐지, 배관공사, 하수구막힘, 맨홀공사, 고압세척 서비스 안내 | 행복한설비",
       },
       { property: "og:url", content: "https://ansan-hwaseong-leak-fixers.lovable.app/services" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "https://ansan-hwaseong-leak-fixers.lovable.app/services" }],
   }),
@@ -45,6 +47,12 @@ function Services() {
           </div>
         ))}
       </div>
+
+      <Link to="/service/$service" params={{ service: "water-freezing-thawing" }} className="mt-5 block p-6 rounded-2xl bg-card border border-border" style={{ boxShadow: "var(--shadow-card)" }}>
+        <Droplets className="w-9 h-9 text-primary" />
+        <h3 className="mt-4 font-bold text-lg">수도동파·해빙</h3>
+        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">겨울철 수도 동파, 배관 동결, 언수도 해빙 및 공장·상가·주택 수도 복구 작업</p>
+      </Link>
 
       <div className="mt-16 p-8 rounded-2xl bg-secondary/50">
         <h2 className="text-2xl font-bold">진행 순서</h2>

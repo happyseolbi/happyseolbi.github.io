@@ -8,7 +8,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv, type Plugin } from "vite";
 import { parseRss, RSS_URL, type BlogPost } from "./src/lib/blog-rss.parse";
 import { fetchCasesOnly, fetchFieldCases, mergeCases, type FieldCase } from "./src/lib/field-cases";
-import { REGION_DEFS, SERVICE_DEFS } from "./src/lib/seo-taxonomy";
+import { REGION_DEFS, SERVICE_DEFS, WATER_THAWING_SLUG } from "./src/lib/seo-taxonomy";
 import { activeTopics } from "./src/lib/topics";
 
 // GitHub Pages build: `GITHUB_PAGES=true bun run build` produces a fully static site in
@@ -49,7 +49,7 @@ async function loadBlogSnapshot(): Promise<BlogPost[]> {
 
 /** Every URL the static site serves — same rules as src/routes/sitemap[.]xml.ts. */
 function staticPaths(posts: BlogPost[]): string[] {
-  const paths = ["/", "/blog", "/services", "/contact", "/admin/stats", "/auth", "/reset-password"];
+  const paths = ["/", "/blog", "/services", "/contact", "/admin/stats", "/auth", "/reset-password", `/service/${WATER_THAWING_SLUG}`];
   const svc = new Set<string>();
   const reg = new Set<string>();
   const combo = new Set<string>();
@@ -60,7 +60,7 @@ function staticPaths(posts: BlogPost[]): string[] {
     }
     if (p.regionSlug) reg.add(p.regionSlug);
   }
-  for (const s of SERVICE_DEFS) if (svc.has(s.slug)) paths.push(`/service/${s.slug}`);
+  for (const s of SERVICE_DEFS) if (s.slug !== WATER_THAWING_SLUG && svc.has(s.slug)) paths.push(`/service/${s.slug}`);
   for (const r of REGION_DEFS) {
     if (reg.has(r.slug)) paths.push(`/area/${r.slug}`);
     for (const s of SERVICE_DEFS) if (combo.has(`${r.slug}/${s.slug}`)) paths.push(`/area/${r.slug}/${s.slug}`);
@@ -80,11 +80,12 @@ function blogSnapshotPlugin(posts: BlogPost[]): Plugin {
       this.emitFile({ type: "asset", fileName: "blog-posts.json", source: JSON.stringify(posts) });
       // Keep /field/ pages prerendered and crawlable, but exclude the noindex detail pages from the sitemap.
       const urls = staticPaths(posts).filter((path) => !path.startsWith("/admin") && !path.startsWith("/field/") && path !== "/auth" && path !== "/reset-password");
+      const sitemapUrls = urls.filter((path) => !path.startsWith("/area/") || !path.endsWith(`/${WATER_THAWING_SLUG}`) || posts.filter((p) => p.regionSlug === path.split("/")[2] && p.serviceSlugs.includes(WATER_THAWING_SLUG)).length >= 3);
       const latestDate = posts.map((post) => new Date(post.pubDate)).filter((date) => !Number.isNaN(date.getTime())).sort((a, b) => b.getTime() - a.getTime())[0];
       const lastmod = latestDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10);
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((path) => `  <url><loc>https://happyseolbi.github.io${path === "/" ? "/" : path}</loc><lastmod>${lastmod}</lastmod></url>`).join("\n")}
+${sitemapUrls.map((path) => `  <url><loc>https://happyseolbi.github.io${path === "/" ? "/" : path}</loc><lastmod>${lastmod}</lastmod></url>`).join("\n")}
 </urlset>`;
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
       // GitHub Pages must not run Jekyll over the output (it drops files starting with "_").

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, ChevronRight, ImageIcon, MapPin, Wrench } from "lucide-react";
 import type { BlogPost } from "@/lib/blog-rss.functions";
+import { WATER_THAWING_SLUG } from "@/lib/seo-taxonomy";
 
 export function FieldCard({ post }: { post: BlogPost }) {
   return (
@@ -36,6 +37,9 @@ export function FieldCard({ post }: { post: BlogPost }) {
               <Wrench className="w-3 h-3" /> {post.workType}
             </span>
           )}
+          {post.serviceSlugs.includes(WATER_THAWING_SLUG) && post.workType !== "수도동파·해빙" && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[11px] font-semibold">수도동파·해빙</span>
+          )}
         </div>
         <h3 className="mt-2 font-bold text-base md:text-lg leading-snug line-clamp-2 break-keep group-hover:text-primary transition">
           {post.title}
@@ -51,7 +55,7 @@ export function FieldCard({ post }: { post: BlogPost }) {
   );
 }
 
-export function FieldGrid({ posts, empty = "등록된 시공 현장이 없습니다." }: { posts: BlogPost[]; empty?: string }) {
+export function FieldGrid({ posts, empty = "등록된 시공 현장이 없습니다.", originalLinks = false }: { posts: BlogPost[]; empty?: string; originalLinks?: boolean }) {
   if (posts.length === 0) {
     return (
       <div className="mt-8 p-8 rounded-2xl bg-card border border-border text-center text-muted-foreground text-sm">
@@ -61,9 +65,14 @@ export function FieldGrid({ posts, empty = "등록된 시공 현장이 없습니
   }
   return (
     <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-      {posts.map((p) => (
-        <FieldCard key={p.slug} post={p} />
-      ))}
+      {posts.map((p) => originalLinks ? (
+        <div key={p.slug} className="flex flex-col">
+          <FieldCard post={p} />
+          {originalLinks && p.link && (
+            <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-3 text-sm font-semibold text-primary hover:underline" aria-label={`${p.title} 네이버 원문 보기`}>네이버 원문 보기 →</a>
+          )}
+        </div>
+      ) : <FieldCard key={p.slug} post={p} />)}
     </div>
   );
 }

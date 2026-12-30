@@ -4,11 +4,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ExternalLink, ImageIcon, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
+import { SERVICE_DEFS, WATER_THAWING_SLUG } from "@/lib/seo-taxonomy";
 const SITE_URL = "https://ansan-hwaseong-leak-fixers.lovable.app";
 
 
 
 export const Route = createFileRoute("/blog")({
+  validateSearch: (search: Record<string, unknown>): { service?: string } => typeof search["service"] === "string" ? { service: search["service"] } : {},
   loader: ({ context }) => context.queryClient.ensureQueryData(blogPostsQueryOptions),
   head: ({ loaderData }) => {
     const firstImage = loaderData?.find((p) => !!p.image)?.image ?? null;
@@ -57,9 +59,12 @@ const PAGE_SIZE = 6;
 
 function Blog() {
   const { data: posts } = useSuspenseQuery(blogPostsQueryOptions);
+  const { service } = Route.useSearch();
+  const activeService = SERVICE_DEFS.find((s) => s.slug === service);
+  const filtered = activeService ? posts.filter((p) => p.serviceSlugs.includes(activeService.slug)) : posts;
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const shown = posts.slice(0, visible);
-  const hasMore = visible < posts.length;
+  const shown = filtered.slice(0, visible);
+  const hasMore = visible < filtered.length;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-12 md:py-20">
@@ -68,9 +73,16 @@ function Blog() {
         안산·시흥·화성 지역에서 진행한 실제 시공 사례입니다. (네이버 블로그 자동 연동)
       </p>
 
-      {posts.length === 0 ? (
+      <nav aria-label="시공현장 서비스 필터" className="mt-6 flex flex-wrap gap-2">
+        <Link to="/blog" search={{}} onClick={() => setVisible(PAGE_SIZE)} aria-current={!activeService ? "page" : undefined} className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm hover:border-primary hover:text-primary">전체</Link>
+        {SERVICE_DEFS.filter((s) => s.slug === WATER_THAWING_SLUG || posts.some((p) => p.serviceSlugs.includes(s.slug))).map((s) => (
+          <Link key={s.slug} to="/blog" search={{ service: s.slug }} onClick={() => setVisible(PAGE_SIZE)} aria-current={activeService?.slug === s.slug ? "page" : undefined} className={`px-3 py-1.5 rounded-lg border text-sm hover:border-primary hover:text-primary ${activeService?.slug === s.slug ? "border-primary bg-secondary text-primary" : "border-border bg-card"}`}>{s.name}</Link>
+        ))}
+      </nav>
+
+      {filtered.length === 0 ? (
         <div className="mt-10 text-center">
-          <p className="text-muted-foreground">게시글이 없습니다.</p>
+          <p className="text-muted-foreground">{activeService ? `${activeService.name} 관련 공개 시공 기록이 아직 없습니다.` : "게시글이 없습니다."}</p>
           <a
             href={NAVER_BLOG_URL}
             target="_blank"
@@ -84,8 +96,8 @@ function Blog() {
         <>
           <div className="mt-8 md:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {shown.map((p) => (
+              <div key={p.slug} className="flex flex-col">
               <Link
-                key={p.slug}
                 to="/field/$slug"
                 params={{ slug: p.slug }}
                 className="group flex flex-col rounded-2xl bg-card border border-border overflow-hidden transition hover:-translate-y-1 hover:shadow-lg"
@@ -124,6 +136,10 @@ function Blog() {
                   </div>
                 </div>
               </Link>
+              {activeService?.slug === WATER_THAWING_SLUG && p.link && (
+                <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-3 text-sm font-semibold text-primary hover:underline" aria-label={`${p.title} 네이버 원문 보기`}>네이버 원문 보기 →</a>
+              )}
+              </div>
             ))}
 
           </div>
@@ -134,7 +150,7 @@ function Blog() {
                 onClick={() => setVisible((v) => v + PAGE_SIZE)}
                 className="inline-flex items-center gap-2 px-7 py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:opacity-90 transition shadow"
               >
-                시공현장 더보기 ({posts.length - visible}건 남음)
+                시공현장 더보기 ({filtered.length - visible}건 남음)
               </button>
             </div>
           )}

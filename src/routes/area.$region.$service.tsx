@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { blogPostsQueryOptions } from "@/lib/blog-rss.functions";
-import { regionBySlug, serviceBySlug } from "@/lib/seo-taxonomy";
+import { regionBySlug, serviceBySlug, WATER_THAWING_SLUG } from "@/lib/seo-taxonomy";
 import { FieldGrid } from "@/components/FieldCard";
 import { CtaBlock, RelatedLinks } from "@/components/RelatedLinks";
 
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/area/$region/$service")({
     return {
       meta: [
         { title },
-        ...(posts.length === 0 ? [{ name: "robots", content: "noindex,follow" }] : []),
+        ...(posts.length === 0 || (service.slug === WATER_THAWING_SLUG && posts.length < 3) ? [{ name: "robots", content: "noindex,follow" }] : []),
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
@@ -108,10 +108,10 @@ function AreaServicePage() {
 
       <section className="mt-10">
         <h2 className="text-xl md:text-2xl font-bold">{region.short} {service.name} 시공현장</h2>
-        <FieldGrid posts={posts} empty={`${region.short} ${service.name} 시공 사례가 곧 업데이트됩니다.`} />
+        <FieldGrid posts={posts} originalLinks={service.slug === WATER_THAWING_SLUG} empty={`${region.short} ${service.name} 관련 공개 시공 기록이 아직 없습니다. 전화로 작업 가능 여부를 문의해 주세요.`} />
       </section>
 
-      {posts.length === 0 && fallback.length > 0 && (
+      {service.slug !== WATER_THAWING_SLUG && posts.length === 0 && fallback.length > 0 && (
         <section className="mt-10">
           <h2 className="text-lg font-bold">{region.name}의 다른 시공현장</h2>
           <FieldGrid posts={fallback} />

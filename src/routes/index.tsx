@@ -105,6 +105,7 @@ function Home() {
             { icon: Search, slug: "nusu-tamji", t: "누수탐지", d: "청음기·열화상 카메라로 정확한 누수 위치 탐지" },
             { icon: Wrench, slug: "sudo-baegwan", t: "수도·하수배관공사", d: "급수관·배수관 누수 진단 및 신설·교체 공사" },
             { icon: Droplets, slug: "gowap-secheok", t: "하수구고압세척", d: "고압 세척으로 하수구 막힘 및 노후 배관 청소" },
+            { icon: Droplets, slug: "water-freezing-thawing", t: "수도동파·해빙", d: "겨울철 수도 동파, 배관 동결, 언수도 해빙 및 공장·상가·주택 수도 복구 작업" },
           ].map((s) => (
             <Link
               key={s.t}
